@@ -55,5 +55,5 @@ Repo `abhijitvshinde/mechanical-masters-site`, Settings → Pages: branch `main`
   donation QR code / Zelle. Add it only once the team has verified details.
 - Update the money numbers when the budget changes, in BOTH `index.html` (support
   section) and `fundraising.html` (totals, progress bar, "Where the money goes" rows).
-  Currently: total $2,761.91, families $1,500, still needed $1,261.91, bar 54.3%.
+  Currently: total $2,641.91, families $1,500, still needed $1,141.91, bar 56.8%.
 - Confirm every family is OK with student photos on a public site.
