@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -230,8 +230,9 @@ robot.settings(
 <section class="section alt" id="slides">
   <p class="kicker">06 / Our presentation</p>
   <h2>Explore our showcase slides</h2>
-  <p class="lead">Tap a slide to enlarge it.</p>
-  <div class="slides-grid">
+  <p class="lead">Use the arrows or swipe to move through the slides. Tap the middle slide to enlarge it.</p>
+  <div class="carousel" data-carousel aria-roledescription="carousel" aria-label="Showcase slides">
+  <div class="car-stage">
     <button class="slide" data-i="0"><img src="assets/slides/slide01.jpg" alt="Slide 1: Mechanical Masters, from Greensboro to NC States" loading="lazy"></button>
     <button class="slide" data-i="1"><img src="assets/slides/slide02.jpg" alt="Slide 2: Who we are" loading="lazy"></button>
     <button class="slide" data-i="2"><img src="assets/slides/slide03.jpg" alt="Slide 3: Design, test, rebuild, repeat" loading="lazy"></button>
@@ -241,6 +242,12 @@ robot.settings(
     <button class="slide" data-i="6"><img src="assets/slides/slide07.jpg" alt="Slide 7: We built more than a robot, we built a team" loading="lazy"></button>
     <button class="slide" data-i="7"><img src="assets/slides/slide08.jpg" alt="Slide 8: From regionals to NC States" loading="lazy"></button>
     <button class="slide" data-i="8"><img src="assets/slides/slide09.jpg" alt="Slide 9: Our next challenge, the NC State Championship" loading="lazy"></button>
+  </div>
+  <div class="car-controls">
+    <button class="car-btn car-prev" aria-label="Previous slide">‹</button>
+    <div class="car-dots" role="tablist" aria-label="Choose slide"></div>
+    <button class="car-btn car-next" aria-label="Next slide">›</button>
+  </div>
   </div>
 </section>
 
@@ -299,6 +306,6 @@ robot.settings(
   <button class="lb-next" aria-label="Next slide">›</button>
 </div>
 
-<script src="script.js?v=3"></script>
+<script src="script.js?v=4"></script>
 </body>
 </html>

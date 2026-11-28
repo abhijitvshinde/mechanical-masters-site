@@ -11,6 +11,61 @@ if (toggle && links) {
   });
 }
 
+// Slide carousel (home page): active slide large, previous/next small at the sides
+const car = document.querySelector('[data-carousel]');
+let carGo = null;
+if (car) {
+  const items = [...car.querySelectorAll('.slide')];
+  const dots = car.querySelector('.car-dots');
+  const n = items.length;
+  let cur = 0, timer = null;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  items.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.setAttribute('role', 'tab');
+    d.setAttribute('aria-label', 'Slide ' + (i + 1));
+    d.addEventListener('click', () => { go(i); restart(); });
+    dots.append(d);
+  });
+  function go(i) {
+    cur = (i + n) % n;
+    items.forEach((el, k) => {
+      const off = (k - cur + n) % n;
+      el.classList.toggle('is-active', off === 0);
+      el.classList.toggle('is-next', off === 1);
+      el.classList.toggle('is-prev', off === n - 1);
+      el.tabIndex = off === 0 ? 0 : -1;
+      el.setAttribute('aria-hidden', off === 0 ? 'false' : 'true');
+    });
+    [...dots.children].forEach((d, k) => d.setAttribute('aria-selected', k === cur));
+  }
+  carGo = go;
+  const stop = () => { clearInterval(timer); timer = null; };
+  const restart = () => { stop(); if (!still) timer = setInterval(() => go(cur + 1), 5000); };
+  car.querySelector('.car-prev').addEventListener('click', () => { go(cur - 1); restart(); });
+  car.querySelector('.car-next').addEventListener('click', () => { go(cur + 1); restart(); });
+  items.forEach((el, k) => el.addEventListener('click', e => {
+    if (k !== cur) { e.stopImmediatePropagation(); go(k); restart(); }
+  }));
+  car.addEventListener('mouseenter', stop);
+  car.addEventListener('mouseleave', restart);
+  car.addEventListener('focusin', stop);
+  car.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { go(cur - 1); restart(); }
+    if (e.key === 'ArrowRight') { go(cur + 1); restart(); }
+  });
+  let x0 = null;
+  car.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+  car.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
+    restart();
+  });
+  go(0);
+  restart();
+}
+
 // Slide lightbox (home page)
 const lb = document.querySelector('.lightbox');
 if (lb) {
@@ -23,7 +78,7 @@ if (lb) {
     lbImg.alt = slides[idx].alt;
   };
   const openLb = i => { show(i); lb.hidden = false; lb.querySelector('.lb-close').focus(); };
-  const closeLb = () => { lb.hidden = true; document.querySelectorAll('.slide')[idx].focus(); };
+  const closeLb = () => { lb.hidden = true; if (carGo) carGo(idx); document.querySelectorAll('.slide')[idx].focus(); };
   document.querySelectorAll('.slide').forEach(b => b.addEventListener('click', () => openLb(+b.dataset.i)));
   lb.querySelector('.lb-close').addEventListener('click', closeLb);
   lb.querySelector('.lb-prev').addEventListener('click', () => show(idx - 1));
