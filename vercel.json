@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    { "source": "/fll-team.ics", "destination": "/api/fll?action=team_ics" }
+  ],
+  "redirects": [
+    { "source": "/game.html", "destination": "/apps/game.html", "permanent": false },
+    { "source": "/fll-coach.html", "destination": "/apps/fll-coach.html", "permanent": false },
+    { "source": "/fll-team.html", "destination": "/team-hub.html", "permanent": false },
+    { "source": "/fll-projects.html", "destination": "/team-hub.html", "permanent": false },
+    { "source": "/pybricks/:path*", "destination": "/apps/pybricks/:path*", "permanent": false }
+  ]
+}

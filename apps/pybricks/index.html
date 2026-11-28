@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pybricks Robot Lab</title>
+  <meta name="description" content="Program a virtual SPIKE Prime robot in Pybricks Python and solve missions on a 3D table.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='14' rx='3' fill='%23ffd84a'/%3E%3Ccircle cx='9' cy='25' r='4' fill='%23222'/%3E%3Ccircle cx='23' cy='25' r='4' fill='%23222'/%3E%3Crect x='20' y='4' width='10' height='3' rx='1.5' fill='%23e5483b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="btn ghost" href="../game.html#pybricks" title="Back to Kids Games" style="text-decoration:none">← Games</a>
+    <div class="brand"><span class="logo">◧</span> Pybricks <b>Robot Lab</b></div>
+    <label class="map-pick">Map
+      <select id="mapSelect" aria-label="Choose a map"></select>
+    </label>
+    <div class="actions">
+      <button id="runBtn" class="btn primary" disabled title="Run (Ctrl+Enter)">▶ Run</button>
+      <button id="stopBtn" class="btn danger" disabled>■ Stop</button>
+      <button id="resetBtn" class="btn">↺ Reset</button>
+      <label class="speed">Speed
+        <select id="speedSelect">
+          <option value="0.5">½×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="1000">Skip</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions right">
+      <button id="userBtn" class="btn ghost" hidden title="Log in with the username your coach gave you">👤 <span id="userName">Log in</span></button>
+      <div id="userMenu" class="menu user-menu" hidden>
+        <div class="menu-note" id="userMenuNote"></div>
+        <a id="coachLink" href="../fll-coach.html" hidden>Open coach dashboard</a>
+        <button data-act="logout">Log out</button>
+      </div>
+      <button id="setupBtn" class="btn ghost" title="Choose which port each motor and sensor is on">🤖 <span id="setupName">Robot setup</span></button>
+      <button id="refBtn" class="btn ghost">📖 Pybricks reference</button>
+      <button id="moreBtn" class="btn ghost" aria-haspopup="true">⋯</button>
+      <div id="moreMenu" class="menu" hidden>
+        <button data-act="starter">Restore starter code</button>
+        <button data-act="download">Download main.py</button>
+        <button data-act="upload">Open a .py file…</button>
+      </div>
+      <input type="file" id="fileInput" accept=".py,text/x-python,text/plain" hidden>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="pane code-pane">
+      <div class="pane-head">
+        <span>main.py <span id="saveState" class="save-state"></span></span>
+        <span id="status" class="status">Starting…</span>
+      </div>
+      <div class="editor"><textarea id="code"></textarea></div>
+      <div class="console-wrap">
+        <div class="pane-head small"><span>Console</span><button id="clearBtn" class="link">clear</button></div>
+        <pre id="console" class="console" aria-live="polite"></pre>
+      </div>
+    </section>
+
+    <section class="pane sim-pane">
+      <div id="view" class="view">
+        <div class="hud">
+          <div><span class="k">Time</span><span id="hudTime">0.0 s</span></div>
+          <div><span class="k">Score</span><span id="hudScore">0</span></div>
+          <div><span class="k">Heading</span><span id="hudHeading">0°</span></div>
+          <div><span class="k">Arm</span><span id="hudArm">0°</span></div>
+          <div><span class="k">Tip height</span><span id="hudTip">95 mm</span></div>
+          <div><span class="k">Bumps</span><span id="hudBumps">0</span></div>
+        </div>
+        <div class="cams" role="group" aria-label="Camera">
+          <button data-cam="orbit" class="on">3D</button>
+          <button data-cam="top">Top</button>
+          <button data-cam="follow">Follow</button>
+          <button data-cam="side">Side</button>
+        </div>
+        <div class="tools" role="group" aria-label="Measuring tools">
+          <button data-tool="distance" title="Measure a distance: click two points">📏 Distance</button>
+          <button data-tool="angle" title="Measure an angle: click the corner, then the two lines">📐 Angle</button>
+        </div>
+        <div id="measureBox" class="measure-box" hidden aria-live="polite">
+          <div class="mb-head"><b id="mbTitle"></b><button type="button" id="mbClose" aria-label="Close measuring tool">✕</button></div>
+          <div id="mbMain" class="mb-main"></div>
+          <div id="mbInfo" class="mb-info"></div>
+        </div>
+        <div class="hubw" title="Hub light matrix">
+          <div id="hubMatrix" class="matrix"></div>
+          <div id="hubLabel" class="mlabel"></div>
+          <div id="hubLight" class="hlight"></div>
+        </div>
+        <div id="toast" class="toast" hidden></div>
+        <div id="loading" class="loading"><div class="spinner"></div><div id="loadingText">Loading…</div></div>
+        <div id="results" class="results" hidden></div>
+      </div>
+      <div class="info">
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-tab="missions">Missions</button>
+          <button class="tab" data-tab="robot">Robot</button>
+          <button class="tab" data-tab="help">How it works</button>
+        </div>
+        <div id="tab-missions" class="tabbody"></div>
+        <div id="tab-robot" class="tabbody" hidden></div>
+        <div id="tab-help" class="tabbody" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="setupDialog" class="setup" aria-labelledby="setupTitle">
+    <form method="dialog" id="setupForm">
+      <div class="setup-head">
+        <h2 id="setupTitle">Robot setup</h2>
+        <button type="button" class="btn ghost" id="setupClose" aria-label="Close">✕</button>
+      </div>
+      <p class="setup-intro">Pick the robot you are programming. Match your real robot and the same program runs here and on the table.
+        <span id="setupLogin" hidden>Got a login from your coach? <button type="button" class="link-btn" id="setupLoginBtn">Log in</button> to save your work.</span></p>
+      <div class="presets" id="setupPresets" role="radiogroup" aria-label="Robot"></div>
+      <details class="setup-more" id="setupMore">
+        <summary>Ports and wheels</summary>
+        <div class="setup-grid" id="setupGrid"></div>
+      </details>
+      <p class="setup-err" id="setupErr" hidden></p>
+      <div class="setup-code-label">Start your program with:</div>
+      <pre class="setup-code" id="setupCode"></pre>
+      <label class="check"><input type="checkbox" id="setupDefault"> Make this my default robot</label>
+      <label class="check"><input type="checkbox" id="setupAsk"> Show this screen when the Robot Lab opens</label>
+      <div class="setup-foot">
+        <button type="submit" class="btn primary" id="setupOk">Use this robot</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="loginDialog" class="setup login" aria-labelledby="loginTitle">
+    <form id="loginForm">
+      <div class="setup-head">
+        <h2 id="loginTitle">Log in</h2>
+        <button type="button" class="btn ghost" id="loginClose" aria-label="Close">✕</button>
+      </div>
+      <p class="setup-intro">Use the username and password from your coach (the same one as the FLL Attachment Lab). Your programs, robot setup and best scores are saved to your login.</p>
+      <label class="field">Username<input id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label class="field">Password<input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <p class="setup-err" id="loginErr" hidden></p>
+      <div class="setup-foot">
+        <button type="button" class="btn" id="loginGuest">Play as guest</button>
+        <button type="submit" class="btn primary" id="loginOk">Log in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="refDialog" class="ref">
+    <div class="ref-head">
+      <h2>Pybricks reference</h2>
+      <input id="refSearch" type="search" placeholder="Search… (e.g. run_angle)">
+      <button class="btn ghost" id="refClose">✕</button>
+    </div>
+    <div id="refBody" class="ref-body"></div>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="js/shared.js"></script>
+  <script src="js/maps/index.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

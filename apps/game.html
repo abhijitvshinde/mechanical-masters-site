@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Kids Games: What I Do Next?, FLL Attachment Lab &amp; Pybricks Robot Lab | Abhijit V. Shinde</title>
+  <meta name="description"
+    content="Free kids' STEM games: What I Do Next?, where kids guide an underwater robot through an oil leak; the FLL Attachment Lab, where FIRST LEGO League teams design SPIKE Prime attachments for the BIOGLOW missions; and the Pybricks Robot Lab, where kids code a virtual SPIKE robot in Python.">
+  <meta name="robots" content="index, follow">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fll.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <meta name="theme-color" content="#05070f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+
+<body>
+  <div class="noise"></div>
+  <div class="glow glow-one"></div>
+  <div class="glow glow-two"></div>
+
+  <nav class="navbar">
+    <a href="/" target="_top" class="brand">Mechanical Masters #67741</a>
+    <div class="nav-links" id="navLinks"><a href="/" target="_top">TEAM SITE</a></div>
+  </nav>
+
+  <main class="section game-page">
+
+    <p class="section-label">Kids Games</p>
+    <h1 class="page-title">Learn by Building Robots</h1>
+
+    <div class="games-tabs" role="tablist" aria-label="Choose a game">
+      <button class="games-tab" type="button" role="tab" id="tab-rov" data-tab="rov" aria-controls="panel-rov" aria-selected="true">
+        <i class="fa-solid fa-water" aria-hidden="true"></i>
+        <span>What I Do Next?<small>Underwater robot · Grades 5–8</small></span>
+      </button>
+      <button class="games-tab" type="button" role="tab" id="tab-fll" data-tab="fll" aria-controls="panel-fll" aria-selected="false" tabindex="-1">
+        <i class="fa-solid fa-leaf" aria-hidden="true"></i>
+        <span>FLL Attachment Lab<small>BIOGLOW 2026–27 · Ages 9–11</small></span>
+      </button>
+      <button class="games-tab" type="button" role="tab" id="tab-pybricks" data-tab="pybricks" aria-controls="panel-pybricks" aria-selected="false" tabindex="-1">
+        <i class="fa-solid fa-robot" aria-hidden="true"></i>
+        <span>Pybricks Robot Lab<small>Code a SPIKE robot in Python · Ages 10+</small></span>
+      </button>
+    </div>
+
+    <section id="panel-rov" class="games-panel" role="tabpanel" aria-labelledby="tab-rov">
+
+    <p class="section-label">For Grades 5–8</p>
+    <h2 class="game-title">What I Do Next?</h2>
+
+    <p class="page-intro">
+      Meet <strong>ROV-7</strong>, an underwater robot connected to a ship by a zipline data cable.
+      ROV-7's job is to <strong>prevent</strong>, <strong>detect</strong>, and <strong>mitigate</strong>
+      an oil leak — but it can only do what you tell it. Type an instruction for what ROV-7 should do next.
+      If your answer is too general, ROV-7 will ask "How?" until you give it a real plan. Stuck? Keep trying —
+      ROV-7 starts dropping hints after a few attempts.
+    </p>
+
+    <div class="game-shell">
+
+      <aside class="game-info-panel">
+        <div class="robot-avatar-shell">
+          <svg viewBox="0 0 120 120" width="86" height="86" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="robotHead" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1d2b4a"/>
+                <stop offset="1" stop-color="#3b2f63"/>
+              </linearGradient>
+            </defs>
+            <line x1="60" y1="30" x2="60" y2="12" stroke="#a78bfa" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="60" cy="8" r="7" fill="#38bdf8"/>
+            <rect x="18" y="30" width="84" height="66" rx="18" fill="url(#robotHead)" stroke="#38bdf8" stroke-width="3"/>
+            <circle cx="42" cy="60" r="9" fill="#0c1220"/>
+            <circle cx="42" cy="60" r="4" fill="#38bdf8"/>
+            <circle cx="78" cy="60" r="9" fill="#0c1220"/>
+            <circle cx="78" cy="60" r="4" fill="#38bdf8"/>
+            <rect x="42" y="78" width="36" height="8" rx="4" fill="#0c1220"/>
+          </svg>
+        </div>
+
+        <h3>ROV-7</h3>
+        <p class="robot-caption">
+          <i class="fa-solid fa-link"></i> Connected to the ship by a zipline data cable
+        </p>
+
+        <div class="mission-goals">
+          <div class="goal-item goal-prevention">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Prevention</span>
+          </div>
+          <div class="goal-item goal-detection">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Detection</span>
+          </div>
+          <div class="goal-item goal-mitigation">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Mitigation</span>
+          </div>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-row">
+            <span id="progressText">Stage 1 of 8</span>
+            <span id="phaseBadge" class="phase-badge phase-detection">
+              <i class="fa-solid fa-magnifying-glass"></i> Detection
+            </span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <p id="attemptNote" class="attempt-note"></p>
+        </div>
+
+        <button id="restartBtn" class="btn ghost restart-btn" type="button">
+          <i class="fa-solid fa-rotate-left"></i> Restart Mission
+        </button>
+      </aside>
+
+      <section id="gamePanel" class="game-panel">
+        <div id="chatLog" class="chat-window" aria-live="polite"></div>
+
+        <form id="gameForm" class="chat-input-row">
+          <input
+            id="gameInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Tell ROV-7 what to do next..."
+            aria-label="Your instruction for ROV-7"
+          />
+          <button type="submit" class="btn primary">
+            <i class="fa-solid fa-paper-plane"></i> Send
+          </button>
+        </form>
+      </section>
+
+      <section id="victoryPanel" class="victory-panel hidden">
+        <div class="badge-trophy">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <h2>Mission Complete!</h2>
+        <p class="victory-subtitle">
+          You guided ROV-7 through a full <strong>Prevent → Detect → Mitigate</strong> cycle. Here's your mission log:
+        </p>
+
+        <div class="recap-grid">
+          <div class="recap-group recap-detection">
+            <h4><i class="fa-solid fa-magnifying-glass"></i> Detection</h4>
+            <ul id="recapDetection"></ul>
+          </div>
+          <div class="recap-group recap-prevention">
+            <h4><i class="fa-solid fa-shield-halved"></i> Prevention</h4>
+            <ul id="recapPrevention"></ul>
+          </div>
+          <div class="recap-group recap-mitigation">
+            <h4><i class="fa-solid fa-triangle-exclamation"></i> Mitigation</h4>
+            <ul id="recapMitigation"></ul>
+          </div>
+          <div class="recap-group recap-wrapup">
+            <h4><i class="fa-solid fa-flag-checkered"></i> Wrap-Up</h4>
+            <ul id="recapWrapup"></ul>
+          </div>
+        </div>
+
+        <button id="playAgainBtn" class="btn primary" type="button">
+          <i class="fa-solid fa-rotate-right"></i> Play Again
+        </button>
+      </section>
+
+    </div>
+
+    <section class="game-notes">
+      <h2>For Parents & Teachers</h2>
+      <p>
+        This game was designed for students in grades 5–8 to build intuition about how real inspection
+        robots handle infrastructure problems: checking similar spots proactively (prevention), using
+        the right sensor for the right question (detection), and responding in the correct order —
+        stop the source, contain the spill, then report it (mitigation). Answers are evaluated loosely
+        on keywords, so encourage kids to type full, specific instructions rather than single words.
+      </p>
+    </section>
+
+    </section>
+
+    <section id="panel-fll" class="games-panel" role="tabpanel" aria-labelledby="tab-fll" hidden>
+
+      <p class="section-label">FIRST LEGO League Challenge · Ages 9–11</p>
+      <h2 class="game-title fll-title">FLL Attachment Lab</h2>
+
+      <p class="page-intro">
+        Get your <strong>SPIKE Prime</strong> robot ready for the <strong>BIOGLOW</strong> robot game!
+        Pick a mission, figure out what your robot has to do, choose the right kind of attachment,
+        sketch your design, then build it with real LEGO and test it until it works every time.
+      </p>
+
+      <div id="fllApp">
+        <noscript><p class="fll-card">The Attachment Lab needs JavaScript turned on.</p></noscript>
+      </div>
+
+      <section class="game-notes">
+        <h2>For Parents &amp; Coaches</h2>
+        <p>
+          The Attachment Lab guides students through the engineering design process for each of the 15
+          BIOGLOW missions. It asks questions and teaches attachment patterns (hooks, lifters, pushers,
+          drop boxes) but never gives a finished solution, so the robot stays the kids' own work. Students
+          log in with accounts their coach creates, and coaches can review every student's answers,
+          sketches and test logs from the <a href="fll-coach.html">coach dashboard</a>. Mission summaries
+          are written in our own words. The official FIRST&reg; LEGO&reg; League Robot Game Rulebook and
+          Challenge Updates are always the final authority. This is an independent learning tool and is
+          not affiliated with or endorsed by <em>FIRST</em> or the LEGO Group.
+        </p>
+      </section>
+
+    </section>
+
+    <section id="panel-pybricks" class="games-panel" role="tabpanel" aria-labelledby="tab-pybricks" hidden>
+
+      <p class="section-label">Python coding · Ages 10+</p>
+      <h2 class="game-title">Pybricks Robot Lab</h2>
+
+      <p class="page-intro">
+        Program a virtual <strong>SPIKE Prime</strong> robot with real <strong>Pybricks Python</strong> and watch it
+        drive on a 3D table. The robot has two drive wheels and an arm that moves up and down. Steer around hurdles,
+        reach targets at exact heights, and duck under low bridges and ledges. If your code is wrong, the robot
+        really gets stuck!
+      </p>
+
+      <p>
+        <a class="btn primary" href="pybricks/"><i class="fa-solid fa-play" aria-hidden="true"></i>&nbsp; Open the Robot Lab</a>
+      </p>
+
+      <section class="game-notes">
+        <h2>For Parents &amp; Coaches</h2>
+        <p>
+          The Robot Lab runs Python in the browser with the same commands as Pybricks on a real hub
+          (DriveBase, Motor, sensors, the hub display and speaker, and multitasking), so the code kids write here
+          is the same kind they write for a SPIKE Prime running Pybricks. Each map has missions with hints that guide
+          without giving the answer. It works best on a laptop or desktop, and the first load downloads Python
+          (about 10 MB). Code is saved in the student's own browser. This is an independent learning tool and is not
+          affiliated with or endorsed by Pybricks or the LEGO Group.
+        </p>
+      </section>
+
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Mechanical Masters &bull; FIRST LEGO League team #67741 &bull; Greensboro, NC</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="game.js"></script>
+  <script src="fll-missions.js"></script>
+  <script src="fll-lab.js"></script>
+</body>
+</html>
