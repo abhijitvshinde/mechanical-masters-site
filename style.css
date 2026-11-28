@@ -99,8 +99,11 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
 .growth p{margin:2px 0 0}
 .core{margin:18px 0 0;color:var(--lime);font-weight:600}
 
-.team-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-top:24px}
-.team-grid img{width:100%;height:auto;aspect-ratio:27/23;object-fit:cover;border-radius:12px;border:2px solid var(--line)}
+.marquee{overflow:hidden;margin-top:24px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.marquee-track{display:flex;width:max-content;animation:roll 40s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee-track img{width:220px;height:auto;aspect-ratio:27/23;object-fit:cover;border-radius:14px;border:2px solid var(--line);margin-right:16px;flex:none}
+@keyframes roll{to{transform:translateX(-50%)}}
 .thanks{margin-top:24px;text-align:center;color:var(--lime);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 
 .slides-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -137,7 +140,8 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
   .hero{padding-top:40px;gap:32px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .timeline{grid-template-columns:repeat(2,1fr)}
-  .team-grid{grid-template-columns:repeat(3,1fr)}
+  .marquee-track img{width:160px;margin-right:12px}
+  .marquee-track{animation-duration:30s}
   .slides-grid{grid-template-columns:repeat(2,1fr)}
   .nav-toggle{display:block}
   .nav-links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px 16px}
@@ -152,4 +156,4 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
   .bar b{font-size:.9rem}.bar span{font-size:.72rem}
   .section{padding-block:56px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.slide img{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.slide img{transition:none}.marquee-track{animation:none;flex-wrap:wrap;width:auto}.marquee-track img[aria-hidden]{display:none}}
