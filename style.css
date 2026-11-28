@@ -231,3 +231,14 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
   .alloc-row .track{grid-column:1 / -1;grid-row:2}
   .countdown .u{min-width:70px}
 }
+
+/* coaches & mentors */
+.crew-title{margin-top:40px;text-align:center}
+.crew{display:grid;grid-template-columns:1fr 1fr 2fr;gap:16px;margin-top:8px}
+.crew-card{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:flex;flex-direction:column;gap:6px}
+.crew-card .role{color:var(--lime);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem}
+.crew-card b{font-size:1.3rem;color:var(--white)}
+.crew-card.coach:first-child{border-color:var(--lime)}
+.crew-card ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 10px}
+.crew-card li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:600}
+@media (max-width:700px){.crew{grid-template-columns:1fr}}
