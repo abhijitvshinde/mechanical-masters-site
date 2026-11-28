@@ -8,8 +8,8 @@ Mechanical Masters, Greensboro NC.
 
 ## Files
 - `index.html` – home page (hero, about, robot, innovation, season, team, slides, support)
-- `games.html` – links to the Pybricks Robot Lab and FLL Attachment Lab (hosted on abhijitvshinde.com)
-- `team-hub.html` – project management: countdown to State, focus areas, links to the
+- `games.html` – embeds (iframe, tabs) the Pybricks Robot Lab and FLL Attachment Lab from abhijitvshinde.com
+- `team-hub.html` – countdown to State, focus areas, embedded (iframe, tabs)
   Project Board, Team Corner and team calendar feed (hosted on abhijitvshinde.com, need team logins)
 - `fundraising.html` – budget breakdown, sponsor levels, ways to help, thank-you wall
 - `style.css`, `script.js` – styling, mobile menu and slide lightbox

@@ -51,3 +51,15 @@ document.querySelectorAll('[data-countdown]').forEach(el => {
   tick();
   setInterval(tick, 30000);
 });
+
+// Tabbed embedded pages
+document.querySelectorAll('[data-embed]').forEach(box => {
+  const frame = box.querySelector('iframe');
+  const open = box.querySelector('.open-full');
+  box.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+    box.querySelectorAll('.tab').forEach(t => { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', t === tab); });
+    frame.src = tab.dataset.src;
+    frame.title = tab.textContent;
+    open.href = tab.dataset.src;
+  }));
+});
