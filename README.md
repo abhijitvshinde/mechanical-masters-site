@@ -3,7 +3,7 @@
 Static site (HTML + CSS + a little JS) for FIRST LEGO League Challenge team
 Mechanical Masters, Greensboro NC. Planned address: **mechanicalmasters.org**
 through the Free For Charity (FFC) domain program, applied for by the
-Indian Association of the Triad (IAT).
+India Association of the Triad (IAT).
 
 ## Files
 - `index.html` – the whole page (hero, about, robot, innovation, season, team, slides, support)
