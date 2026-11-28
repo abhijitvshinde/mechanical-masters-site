@@ -3,8 +3,9 @@
     python tools/sync_apps.py [path-to-abhijit-portfolio]
 
 The portfolio (abhijit-portfolio) stays the source of truth. Run this after changing the
-apps there, then commit and push this repo. Pages land in apps/, the server in api/fll.py.
-Both sites use the same Upstash Redis database, so accounts and saved work are shared.
+apps there, then commit and push this repo. Pages land in apps/.
+Logins: vercel.json forwards /api/fll to the portfolio's server, so the browser sees one site
+and accounts and saved work are shared.
 """
 import pathlib
 import re
@@ -49,7 +50,6 @@ def main():
         coach.replace('location.origin + "/game.html#fll"', 'location.origin + "/apps/game.html#fll"'),
         encoding="utf-8")
 
-    api = (SRC / "api" / "fll.py").read_text(encoding="utf-8")
     api = api.replace('TEAM_PAGE_URL = "https://www.abhijitvshinde.com/fll-team.html"',
                       'TEAM_PAGE_URL = "https://mechanicalmasters67741.com/team-hub.html"')
     (SITE / "api").mkdir(exist_ok=True)

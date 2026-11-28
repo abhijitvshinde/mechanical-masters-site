@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/fll-team.ics", "destination": "/api/fll?action=team_ics" }
+    { "source": "/api/fll", "destination": "https://www.abhijitvshinde.com/api/fll" },
+    { "source": "/fll-team.ics", "destination": "https://www.abhijitvshinde.com/fll-team.ics" }
   ],
   "redirects": [
     { "source": "/game.html", "destination": "/apps/game.html", "permanent": false },
