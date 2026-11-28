@@ -7,7 +7,11 @@ Mechanical Masters, Greensboro NC.
 - Domain registered at Spaceship; DNS = GitHub Pages records below; HTTPS enforced (cert renews automatically)
 
 ## Files
-- `index.html` – the whole page (hero, about, robot, innovation, season, team, slides, support)
+- `index.html` – home page (hero, about, robot, innovation, season, team, slides, support)
+- `games.html` – links to the Pybricks Robot Lab and FLL Attachment Lab (hosted on abhijitvshinde.com)
+- `team-hub.html` – project management: countdown to State, focus areas, links to the
+  Project Board, Team Corner and team calendar feed (hosted on abhijitvshinde.com, need team logins)
+- `fundraising.html` – budget breakdown, sponsor levels, ways to help, thank-you wall
 - `style.css`, `script.js` – styling, mobile menu and slide lightbox
 - `assets/` – photos (from the showcase deck), slide images, team portraits
 - `.nojekyll` – tells GitHub Pages to serve the files as-is
@@ -49,6 +53,7 @@ Repo `abhijitvshinde/mechanical-masters-site`, Settings → Pages: branch `main`
 ## Still to fill in
 - **Donations:** the support section has a commented-out block for a verified
   donation QR code / Zelle. Add it only once the team has verified details.
-- Update the money numbers in the support section when the budget changes
-  (total $2,761.91, families $1,500, still needed $1,261.91, bar width 54.3%).
+- Update the money numbers when the budget changes, in BOTH `index.html` (support
+  section) and `fundraising.html` (totals, progress bar, "Where the money goes" rows).
+  Currently: total $2,761.91, families $1,500, still needed $1,261.91, bar 54.3%.
 - Confirm every family is OK with student photos on a public site.
