@@ -111,6 +111,8 @@
     if (!m.start) return "";
     return niceTime(m.start) + (m.end ? " – " + niceTime(m.end) : "");
   }
+  const PARENT_LABEL = { mother: "Mother", father: "Father", self: "Self" };
+  const isSelf = () => state.parent === "self";
   // "Priya (Mother)" when the parent's name is saved, otherwise just "Mother"
   const myParents = () => (state.data && state.data.mine && state.data.mine.parents) || {};
   // Saved parent names for a child: own child for parents, any child for the coach.
@@ -122,6 +124,7 @@
   }
   // "Priya (Mother)" when the parent's name is known, otherwise just "Mother".
   function who(e, parents) {
+    if (e.by === "Self") return (e.name || "Student") + " (student)";
     const name = e.name || (parents || {})[String(e.by || "").toLowerCase()];
     return name ? name + " (" + e.by + ")" : e.by;
   }
@@ -245,7 +248,16 @@
         h("h3", {}, "Hi! Who is filling this in for " + state.user.name + "?"),
         h("p", { class: "fll-muted" }, "Type your name once and press \"This is me\". We remember both parents' names, " +
           "so next time you just pick yours. Your name is shown with your answers and sign-ups."),
-        h("div", { class: "who-pick" }, row("mother", "Mother", "fa-person-dress"), row("father", "Father", "fa-person")),
+        h("div", { class: "who-pick" }, row("mother", "Mother", "fa-person-dress"), row("father", "Father", "fa-person"),
+          h("div", { class: "who-row" },
+            h("span", { class: "who-role" }, icon("fa-child-reaching"), " Myself"),
+            h("span", { class: "fll-muted", style: "flex:1 1 160px" }, "I'm " + state.user.name),
+            h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => {
+              state.parent = "self";
+              try { localStorage.setItem(PARENT_KEY + state.user.username, "self"); } catch (e) { /* private mode */ }
+              state.msg = "";
+              render();
+            } }, "This is me"))),
         msg
       )
     );
@@ -258,7 +270,7 @@
     if (user.role === "kid") {
       let saved = null;
       try { saved = localStorage.getItem(PARENT_KEY + user.username); } catch (e) { /* private mode */ }
-      state.parent = saved === "mother" || saved === "father" ? saved : null;
+      state.parent = saved === "mother" || saved === "father" || saved === "self" ? saved : null;
     }
     await reload();
   }
@@ -284,7 +296,7 @@
       : state.user.role === "mentor"
       ? h("span", { class: "fll-who" }, icon("fa-user-tie"), " ", state.user.name, " ", h("small", {}, "· Mentor"))
       : h("span", { class: "fll-who" }, icon("fa-user"), " ", state.user.name, " ",
-        h("small", {}, "· filled in by ", who({ name: myParents()[state.parent], by: state.parent === "mother" ? "Mother" : "Father" }), " "),
+        h("small", {}, "· filled in by ", (isSelf() ? "myself" : who({ name: myParents()[state.parent], by: PARENT_LABEL[state.parent] })), " "),
         h("button", { class: "fll-link-btn", type: "button", onclick: () => { state.parent = null; render(); } }, "change"));
     return h("div", { class: "fll-header" },
       badge,
@@ -382,7 +394,7 @@
   // "Parent present": no spot limit; each parent picks the part of the meeting they can be there.
   function presenceSlot(m, canSignUp) {
     const vol = (state.data.volunteers[m.id] || {}).present || [];
-    const myBy = state.parent === "mother" ? "Mother" : "Father";
+    const myBy = PARENT_LABEL[state.parent];
     const me = canSignUp && vol.find((p) => p.u === state.user.username && p.by === myBy);
     const gaps = presenceGaps(m, vol);
     const save = (r) => { state.data.volunteers[m.id] = r.volunteers; };
@@ -415,7 +427,7 @@
     if (kind === "present") return presenceSlot(m, canSignUp);
     const vol = (state.data.volunteers[m.id] || {})[kind] || [];
     const slots = (m.slots || {})[kind] ?? 1;
-    const me = canSignUp && vol.find((p) => p.u === state.user.username && p.by === (state.parent === "mother" ? "Mother" : "Father"));
+    const me = canSignUp && vol.find((p) => p.u === state.user.username && p.by === PARENT_LABEL[state.parent]);
     const box = h("div", { class: "vol-slot" },
       h("h5", {}, icon(KINDS[kind].icon), " ", KINDS[kind].label, " ", h("span", { class: "fll-muted small" }, "(" + vol.length + "/" + slots + ")")));
     for (const p of vol) box.append(h("div", { class: "vol-person" }, icon("fa-check"), " ", volName(p)));
@@ -968,7 +980,7 @@
       else root.append(viewLogin());
       return;
     }
-    if (state.user.role === "kid" && (!state.parent || !myParents()[state.parent])) {
+    if (state.user.role === "kid" && (!state.parent || (!isSelf() && !myParents()[state.parent]))) {
       root.append(state.data ? viewWhoAreYou() : h("p", { class: "fll-muted" }, "Loading…"));
       return;
     }
@@ -991,7 +1003,7 @@
     } else {
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
         ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"]]));
-      const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(true) };
+      const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()) };
       root.append((views[state.tab] || viewParentMeetings)());
     }
   }
