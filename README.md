@@ -3,8 +3,8 @@
 Static site (HTML + CSS + a little JS) for FIRST LEGO League Challenge team
 Mechanical Masters, Greensboro NC.
 
-- Live now: https://abhijitvshinde.github.io/mechanical-masters-site/
-- Planned domain: **mechanicalmasters67741.com** (registered at Spaceship)
+- Live: https://mechanicalmasters67741.com/ (github.io address redirects here)
+- Domain registered at Spaceship; DNS = GitHub Pages records below; HTTPS enforced (cert renews automatically)
 
 ## Files
 - `index.html` – the whole page (hero, about, robot, innovation, season, team, slides, support)
