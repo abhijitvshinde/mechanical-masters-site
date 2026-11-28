@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechanical Masters #67741 | FIRST LEGO League, Greensboro NC</title>
+<meta name="description" content="Mechanical Masters is FIRST LEGO League Challenge team #67741 from Greensboro, North Carolina: 9 students, 2 coaches and 2 mentors on our way to the NC State Championship.">
+<meta property="og:title" content="Mechanical Masters #67741">
+<meta property="og:description" content="FIRST LEGO League Challenge team from Greensboro, NC, headed to the NC State Championship.">
+<meta property="og:image" content="assets/photos/team.jpg">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Mechanical Masters home">
+    <span class="brand-mark">MM</span>
+    <span class="brand-text">Mechanical Masters <small>#67741</small></span>
+  </a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+  <nav id="nav-links" class="nav-links">
+    <a href="#robot">Robot</a>
+    <a href="#innovation">Innovation</a>
+    <a href="#journey">Journey</a>
+    <a href="#team">Team</a>
+    <a href="#slides">Slides</a>
+    <a class="nav-cta" href="#support">Support us</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <p class="chip">FIRST LEGO League Challenge &nbsp;•&nbsp; Team #67741</p>
+    <h1>Mechanical<br><span class="lime">Masters</span></h1>
+    <p class="hero-sub">From Greensboro <span class="amber">to NC States</span></p>
+    <p class="hero-lead">9 students. 2 coaches. 2 mentors. One journey. We build and code LEGO robots, solve real-world problems, and grow together as a team.</p>
+    <div class="hero-buttons">
+      <a class="btn btn-lime" href="#support">Support our team</a>
+      <a class="btn btn-ghost" href="#journey">See our season</a>
+    </div>
+  </div>
+  <figure class="hero-photo">
+    <img src="assets/photos/team.jpg" alt="The nine Mechanical Masters students in matching team shirts cheering behind their project poster" width="1400" height="1050">
+    <figcaption>NC State Championship qualifiers</figcaption>
+  </figure>
+</section>
+
+<!-- STATS -->
+<section class="stats" aria-label="Team at a glance">
+  <div class="stat"><b>9</b><span>Students</span></div>
+  <div class="stat"><b>2</b><span>Coaches</span></div>
+  <div class="stat"><b>2</b><span>Mentors</span></div>
+  <div class="stat"><b>340</b><span>Best robot score</span></div>
+</section>
+
+<!-- WHO WE ARE -->
+<section class="section" id="about">
+  <div class="split">
+    <div>
+      <p class="kicker">01 / Who we are</p>
+      <h2>9 students. One team. Big ideas.</h2>
+      <p>We are a FIRST LEGO League Challenge team from Greensboro, North Carolina, supported by the Indian Association of the Triad (IAT) community, our families and volunteers.</p>
+      <ul class="tags">
+        <li>Build</li><li>Code</li><li>Research</li><li>Present</li><li>Teamwork</li>
+      </ul>
+      <div class="cards3">
+        <div class="mini"><b>Students</b><p>We build robots, write Python, research and present our ideas.</p></div>
+        <div class="mini"><b>Coaches</b><p>Guide us through engineering challenges, practice and teamwork.</p></div>
+        <div class="mini"><b>Mentors</b><p>Help us ask better questions, share ideas and keep growing.</p></div>
+      </div>
+    </div>
+    <figure class="photo">
+      <img src="assets/photos/community.jpg" alt="Team members with families and IAT volunteers outdoors" loading="lazy" width="707" height="575">
+      <figcaption>Our IAT community, parents and volunteers</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ROBOT -->
+<section class="section alt" id="robot">
+  <p class="kicker">02 / Robot design</p>
+  <h2>Design. Test. Rebuild. Repeat.</h2>
+  <p class="lead">After the NC FLL kickoff at NC A&amp;T, weeks of building and testing taught us what our robot needed.</p>
+
+  <div class="steps">
+    <div class="step"><span>The problem</span><p>Wrong wheel sizes and balance slowed us down.</p></div>
+    <div class="step"><span>The response</span><p>We worked with our coaches, rebuilt and retested.</p></div>
+    <div class="step"><span>The result</span><p>Our more stable robot was easier to control.</p></div>
+  </div>
+
+  <div class="split code-split">
+    <div>
+      <h3>We code our robot in Python + Pybricks</h3>
+      <p>Students write their own programs so the LEGO robot can complete missions on its own.</p>
+      <ul class="checks">
+        <li><b>Learn:</b> Python variables and functions</li>
+        <li><b>Control:</b> motors, distance, turns and the gyro sensor</li>
+        <li><b>Improve:</b> reusable missions and repeatable testing</li>
+      </ul>
+    </div>
+    <pre class="code" aria-label="Example of the team's Python robot code"><span class="c"># mission_1.py  (real team example)</span>
+robot.settings(
+    straight_speed=<span class="n">200</span>,
+    straight_acceleration=<span class="n">200</span>,
+    turn_rate=<span class="n">155</span>,
+    turn_acceleration=<span class="n">140</span>)
+
+<span class="k">def</span> <span class="f">Mission_1</span>():
+    robot.straight(<span class="n">642</span>)
+    robot.turn(<span class="n">-60</span>)
+    robot.turn(<span class="n">60</span>)
+    robot.straight(<span class="n">-642</span>)</pre>
+  </div>
+
+  <div class="gallery3">
+    <figure class="photo"><img src="assets/photos/route.jpg" alt="Team's mission route plan drawn over the competition field map" loading="lazy" width="880" height="560"><figcaption>Our own mission route plan</figcaption></figure>
+    <figure class="photo"><img src="assets/photos/attachments.jpg" alt="Robot attachments and the alignment jig the team built" loading="lazy" width="850" height="465"><figcaption>Attachments and alignment jigs</figcaption></figure>
+  </div>
+</section>
+
+<!-- INNOVATION -->
+<section class="section" id="innovation">
+  <p class="kicker">03 / Innovation project</p>
+  <h2>BeaverBalance: protect wetlands, reduce flooding</h2>
+  <p class="lead">A passive siphon can control extra pond water without electricity, sensors or moving parts. It releases excess water and stops when the pond level falls.</p>
+
+  <div class="split">
+    <div>
+      <h3>Our research path</h3>
+      <p class="path">Oil spills <i>→</i> rethink <i>→</i> beaver dams <i>→</i> BeaverBalance</p>
+      <p>Our project started with oil spills, but we changed our focus to beaver dams. Beaver dams create important wetland habitats, but they can also flood roads and farms. We learned from an NC Zoo expert and kept improving our design until we had a working model, tested with real water.</p>
+    </div>
+    <figure class="photo">
+      <img src="assets/photos/zoo-expert.jpg" alt="An NC Zoo expert presenting to the team" loading="lazy" width="656" height="483">
+      <figcaption>Learning from an NC Zoo expert</figcaption>
+    </figure>
+  </div>
+
+  <ol class="timeline">
+    <li><img src="assets/photos/smartdam.jpg" alt="SmartDam electronic gate concept" loading="lazy"><b>01 SmartDam</b><span>Electronic gate idea</span></li>
+    <li><img src="assets/photos/siphon-first.jpg" alt="First siphon design model" loading="lazy"><b>02 First siphon</b><span>Early design</span></li>
+    <li><img src="assets/photos/redesign-3d.jpg" alt="3D redesign of the habitat model" loading="lazy"><b>03 3D redesign</b><span>Clearer habitat model</span></li>
+    <li><img src="assets/photos/model-water.jpg" alt="Final beaver dam model with siphon, tested using water" loading="lazy"><b>04 Final model</b><span>Tested using water</span></li>
+  </ol>
+</section>
+
+<!-- JOURNEY -->
+<section class="section alt" id="journey">
+  <p class="kicker">04 / Our season</p>
+  <h2>From 140 to 340 points</h2>
+  <p class="lead">Our best-run scores improved as we planned routes, refined attachments and learned from failed runs.</p>
+
+  <div class="chart" role="img" aria-label="Best robot score by date: Oct 11, 140; Oct 18, 200; Oct 25, 200; Nov 1, 230; Nov 11, 240; Nov 13, 340">
+    <div class="bar" style="--v:140"><b>140</b><span>Oct 11</span></div>
+    <div class="bar" style="--v:200"><b>200</b><span>Oct 18</span></div>
+    <div class="bar" style="--v:200"><b>200</b><span>Oct 25</span></div>
+    <div class="bar" style="--v:230"><b>230</b><span>Nov 1</span></div>
+    <div class="bar" style="--v:240"><b>240</b><span>Nov 11</span></div>
+    <div class="bar top" style="--v:340"><b>340</b><span>Nov 13</span></div>
+  </div>
+
+  <div class="split">
+    <div>
+      <h3>From regionals to NC States!</h3>
+      <p>After weeks of robot runs, research, fixing mistakes and practice presentations, we competed at our regional qualifier and earned a place at the <b>NC State Championship</b>.</p>
+      <h3>Our goals for States</h3>
+      <ul class="checks">
+        <li><b>Robot:</b> make mission runs and attachments more consistent</li>
+        <li><b>Code:</b> keep refining Python, turns and gyro accuracy</li>
+        <li><b>Innovation:</b> make our BeaverBalance demo easier to explain</li>
+        <li><b>People:</b> present with confidence and help one another</li>
+      </ul>
+    </div>
+    <div class="values">
+      <h3>We built more than a robot. We built a team.</h3>
+      <div class="growth">
+        <div><span>In the beginning</span><p>Many of us were shy and unsure of our roles.</p></div>
+        <div><span>As we worked</span><p>We shared ideas, made friends and learned from mistakes.</p></div>
+        <div><span>What changed</span><p>We grew in confidence, responsibility and leadership.</p></div>
+      </div>
+      <p class="core">Discovery • Innovation • Impact • Inclusion • Teamwork • Fun</p>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section class="section" id="team">
+  <p class="kicker">05 / Meet the team</p>
+  <h2>Nine young innovators, one Mechanical Masters family</h2>
+  <div class="team-grid">
+    <img src="assets/team/student1.jpg" alt="Mechanical Masters student 1" loading="lazy" width="270" height="230">
+    <img src="assets/team/student2.jpg" alt="Mechanical Masters student 2" loading="lazy" width="270" height="230">
+    <img src="assets/team/student3.jpg" alt="Mechanical Masters student 3" loading="lazy" width="270" height="230">
+    <img src="assets/team/student4.jpg" alt="Mechanical Masters student 4" loading="lazy" width="270" height="230">
+    <img src="assets/team/student5.jpg" alt="Mechanical Masters student 5" loading="lazy" width="270" height="230">
+    <img src="assets/team/student6.jpg" alt="Mechanical Masters student 6" loading="lazy" width="270" height="230">
+    <img src="assets/team/student7.jpg" alt="Mechanical Masters student 7" loading="lazy" width="270" height="230">
+    <img src="assets/team/student8.jpg" alt="Mechanical Masters student 8" loading="lazy" width="270" height="230">
+    <img src="assets/team/student9.jpg" alt="Mechanical Masters student 9" loading="lazy" width="270" height="230">
+  </div>
+  <p class="thanks">Thank you to IAT volunteers, our families, 2 coaches and 2 mentors.</p>
+</section>
+
+<!-- SLIDES -->
+<section class="section alt" id="slides">
+  <p class="kicker">06 / Our presentation</p>
+  <h2>Explore our showcase slides</h2>
+  <p class="lead">Tap a slide to enlarge it.</p>
+  <div class="slides-grid">
+    <button class="slide" data-i="0"><img src="assets/slides/slide01.jpg" alt="Slide 1: Mechanical Masters, from Greensboro to NC States" loading="lazy"></button>
+    <button class="slide" data-i="1"><img src="assets/slides/slide02.jpg" alt="Slide 2: Who we are" loading="lazy"></button>
+    <button class="slide" data-i="2"><img src="assets/slides/slide03.jpg" alt="Slide 3: Design, test, rebuild, repeat" loading="lazy"></button>
+    <button class="slide" data-i="3"><img src="assets/slides/slide04.jpg" alt="Slide 4: We code our robot in Python and Pybricks" loading="lazy"></button>
+    <button class="slide" data-i="4"><img src="assets/slides/slide05.jpg" alt="Slide 5: From 140 to 340 points" loading="lazy"></button>
+    <button class="slide" data-i="5"><img src="assets/slides/slide06.jpg" alt="Slide 6: BeaverBalance innovation project" loading="lazy"></button>
+    <button class="slide" data-i="6"><img src="assets/slides/slide07.jpg" alt="Slide 7: We built more than a robot, we built a team" loading="lazy"></button>
+    <button class="slide" data-i="7"><img src="assets/slides/slide08.jpg" alt="Slide 8: From regionals to NC States" loading="lazy"></button>
+    <button class="slide" data-i="8"><img src="assets/slides/slide09.jpg" alt="Slide 9: Our next challenge, the NC State Championship" loading="lazy"></button>
+  </div>
+</section>
+
+<!-- SUPPORT -->
+<section class="section support" id="support">
+  <p class="kicker">07 / Finish the season strong</p>
+  <h2>Help Mechanical Masters compete at NC States</h2>
+  <p class="lead">Families have already helped us get this far. Here is what we still need to finish the season.</p>
+
+  <div class="money">
+    <div class="m"><span>Total season cost</span><b>$2,761.91</b></div>
+    <div class="m"><span>Families have given</span><b>$1,500</b></div>
+    <div class="m need"><span>Amount still needed</span><b>$1,261.91</b></div>
+  </div>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="2761.91" aria-valuenow="1500" aria-label="Season funding progress">
+    <div class="fill" style="width:54.3%"></div>
+  </div>
+  <p class="progress-label">54% funded</p>
+
+  <div class="split">
+    <div>
+      <h3>Where your support goes</h3>
+      <ul class="checks">
+        <li>Team T-shirts for students, coaches and mentors</li>
+        <li>Genuine LEGO robot spare parts</li>
+        <li>Our innovation model and display poster</li>
+        <li>Event-day food for the team</li>
+        <li>Practice supplies and our team website</li>
+      </ul>
+      <div class="stretch"><b>Stretch goal • +$460</b><p>A second robot kit so all nine students get more hands-on building and coding time.</p></div>
+    </div>
+    <div class="give">
+      <h3>How to support</h3>
+      <p>To donate or sponsor the team, please talk to a Mechanical Masters coach, or reach us through the Indian Association of the Triad (IAT).</p>
+      <!-- DONATE: when the team has a verified QR code / Zelle, add them here, e.g.
+      <img src="assets/donate-qr.png" alt="Donation QR code" width="180" height="180">
+      <p><b>Zelle:</b> ...</p>
+      -->
+      <p class="small">Every gift, big or small, helps nine young engineers take their next step.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
+  <p class="small">Supported by the Indian Association of the Triad, our parents, volunteers, coaches and mentors.<br>FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
+</footer>
+
+<div class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged slide">
+  <button class="lb-close" aria-label="Close">×</button>
+  <button class="lb-prev" aria-label="Previous slide">‹</button>
+  <img alt="">
+  <button class="lb-next" aria-label="Next slide">›</button>
+</div>
+
+<script src="script.js?v=1"></script>
+</body>
+</html>
