@@ -1,4 +1,4 @@
-"""Copy the FLL apps and their login server from the portfolio repo into this site.
+"""Copy the FLL apps from the portfolio repo into this site (apps/).
 
     python tools/sync_apps.py [path-to-abhijit-portfolio]
 
@@ -50,10 +50,6 @@ def main():
         coach.replace('location.origin + "/game.html#fll"', 'location.origin + "/apps/game.html#fll"'),
         encoding="utf-8")
 
-    api = api.replace('TEAM_PAGE_URL = "https://www.abhijitvshinde.com/fll-team.html"',
-                      'TEAM_PAGE_URL = "https://mechanicalmasters67741.com/team-hub.html"')
-    (SITE / "api").mkdir(exist_ok=True)
-    (SITE / "api" / "fll.py").write_text(api, encoding="utf-8")
     print(f"Copied apps from {SRC}")
 
 
