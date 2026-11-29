@@ -337,12 +337,15 @@
     if (!list.length) card.append(h("p", { class: "fll-muted" }, "No meeting dates yet. The coach will add them soon."));
     for (const m of list) {
       const ans = mine.avail[m.id];
-      const away = isAway(mine.away, m.date);
+      const trip = (mine.away || []).find((a) => a.from <= m.date && m.date <= a.to);
+      const byCoach = ans && ans.by === "Coach";
       card.append(h("div", { class: "team-meeting" },
         h("div", {},
           meetingTitle(m),
-          away ? h("span", { class: "badge away" }, icon("fa-plane"), " You marked time away") : null,
-          ans ? h("div", { class: "by" }, "Answered by ", who(ans, myParents())) : null),
+          trip ? h("span", { class: "badge away" }, icon("fa-plane"),
+            trip.by === "Coach" ? " Away (added by the coach)" : " Marked as time away") : null,
+          trip && !ans ? h("div", { class: "by" }, "Plans changed? Tap Yes or Maybe, or remove the dates on the Vacations tab.") : null,
+          ans ? h("div", { class: "by" }, byCoach ? "Set by the coach — tap a different answer to change it" : ["Answered by ", who(ans, myParents())]) : null),
         h("div", { class: "team-choice" },
           ANSWERS.map((a) => h("button", {
             type: "button", class: a.id + (ans && ans.s === a.id ? " on" : ""),
@@ -386,9 +389,10 @@
     const mine = state.data.mine;
     return h("div", { class: "fll-card" },
       h("h3", {}, icon("fa-plane"), " Vacations & time away"),
-      h("p", { class: "fll-muted" }, "Add any dates ", state.user.name, " will be away (trips, holidays, other events). The coach sees these when planning meetings."),
+      h("p", { class: "fll-muted" }, "Add any dates ", state.user.name, " will be away (trips, holidays, other events). The coach sees these when planning meetings. " +
+        "You can remove any dates here, including ones the coach added."),
       awayForm((v) => act("team_away", { op: "add", ...v, parent: state.parent }, (r) => { mine.away = r.away; })),
-      awayList(mine.away, (a) => act("team_away", { op: "remove", id: a.id }, (r) => { mine.away = r.away; })));
+      awayList(mine.away, (a) => act("team_away", { op: "remove", id: a.id, parent: state.parent }, (r) => { mine.away = r.away; })));
   }
 
   // "Parent present": no spot limit; each parent picks the part of the meeting they can be there.
