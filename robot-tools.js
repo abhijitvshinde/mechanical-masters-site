@@ -54,9 +54,6 @@
      ===================================================================== */
   const NO_EQUIP = "No equipment constraint: the model can't score if it touches your equipment at the end.";
   const TOKENS = [0, 10, 15, 25, 35, 50, 50];
-  const RGR = "https://firstinspires.blob.core.windows.net/fll/challenge/2026-27/fll-challenge-bioglow-rgr.pdf";
-  const VIDEO = "https://youtu.be/uhZZ8O1StiQ";
-  const rgrPage = (id) => { const n = +id.slice(1); return n ? 9 + Math.floor((n - 1) / 4) : 8; };
 
   // Default match state: what the field looks like before the robot moves.
   const BLANK = {
@@ -189,9 +186,6 @@
         h("div", { class: "rt-mhead" },
           h("b", {}, (m.id.startsWith("M") ? m.id + " · " : "") + m.name, m.noEquip ? h("span", { class: "rt-badge", title: NO_EQUIP }, "no equipment") : null),
           h("span", { class: "rt-pts" }, m.score(match) + " / " + m.max)),
-        m.id.startsWith("M") ? h("div", { class: "rt-note" },
-          h("a", { href: RGR + "#page=" + rgrPage(m.id), target: "_blank", rel: "noopener" }, "See the official picture (rulebook p. " + rgrPage(m.id) + ")"), " · ",
-          h("a", { href: VIDEO, target: "_blank", rel: "noopener" }, "missions video")) : null,
         m.rows(match, set))),
       h("div", { class: "rt-mission" },
         h("div", { class: "rt-mhead" }, h("b", {}, "Gracious Professionalism® at the table"), h("span", { class: "rt-pts" }, match.gp + " (Core Values)")),
@@ -341,9 +335,8 @@
           h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].paths.pop(); savePlan(); drawField(); } }, "Undo"),
           h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].paths = []; savePlan(); drawField(); } }, "Clear run"),
           h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture"))),
-      h("canvas", { id: "rt-field", class: "rt-canvas", width: 1200, height: 600, "aria-label": "Field sketch. Drag to draw the robot's path." }),
-      h("p", { class: "rt-muted rt-small" }, "Simplified map: mission numbers are approximate spots, white squares are the model docks for M13–M15, red and blue corners are the two home areas. ",
-        h("a", { href: RGR + "#page=8", target: "_blank", rel: "noopener" }, "Official field map (rulebook p. 8)")));
+      h("canvas", { id: "rt-field", class: "rt-canvas", width: 1600, height: 903, "aria-label": "Field sketch. Drag to draw the robot's path." }),
+      h("p", { class: "rt-muted rt-small" }, "Official 2026-27 BIOGLOW mat. Numbers mark roughly where each mission model sits (green = in your plan); white squares are the docks for M13–M15. Red home is on the left, blue home on the right."));
 
     const side = h("div", { class: "rt-side" },
       h("div", { class: "rt-card", id: "rt-plan-totals" }),
@@ -401,8 +394,10 @@
     if (!c) return;
     const g = c.getContext("2d"), W = c.width, H = c.height;
     g.clearRect(0, 0, W, H);
-    if (fieldImg) { g.drawImage(fieldImg, 0, 0, W, H); drawPaths(g, W, H); return; }
-    g.fillStyle = "#14532d"; g.fillRect(0, 0, W, H);
+    const real = !!fieldImg;
+    if (real) g.drawImage(fieldImg, 0, 0, W, H);
+    else { g.fillStyle = "#14532d"; g.fillRect(0, 0, W, H); }
+    if (!real) {
     g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1;
     for (let x = 0; x < W; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (let y = 0; y < H; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
@@ -413,12 +408,14 @@
     });
     g.fillStyle = "rgba(255,255,255,.75)"; g.font = "600 20px Outfit, sans-serif"; g.textAlign = "center";
     g.fillText("LEFT HOME", W * 0.1, H - 16); g.fillText("RIGHT HOME", W * 0.9, H - 16);
-    DOCKS.forEach(([x, y]) => { g.strokeStyle = "#fff"; g.lineWidth = 3; g.strokeRect(x * W - 18, y * H - 18, 36, 36); });
+    }
+    DOCKS.forEach(([x, y]) => { g.strokeStyle = "#fff"; g.lineWidth = 4; g.strokeRect(x * W - 22, y * H - 22, 44, 44); });
     g.font = "700 18px 'JetBrains Mono', monospace";
     const done = new Set(plan.runs.flatMap((r) => r.missions));
     Object.entries(SPOTS).forEach(([id, [x, y]]) => {
       const mid = id === "10b" ? "M10" : id;
       g.fillStyle = done.has(mid) ? "#a6e22e" : "#dc2626"; g.beginPath(); g.roundRect(x * W - 24, y * H - 15, 48, 30, 8); g.fill();
+      g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
       g.fillStyle = done.has(mid) ? "#06121f" : "#fff"; g.fillText(mid.slice(1), x * W, y * H + 6);
     });
     drawPaths(g, W, H);
