@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Tools | Mechanical Masters #67741</title>
+<meta name="description" content="BIOGLOW robot game scorer, match timer, strategy planner, judging rubric practice and tournament scorer for FIRST LEGO League teams.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
+<style>
+  .rt-wrap{max-width:var(--max);margin:0 auto;padding:12px 16px 64px}
+  .rt-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .rt-panel{display:none}
+  .rt-panel.on{display:block}
+  .rt-card{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .rt-card h2{font-size:1.3rem;margin:0 0 6px}
+  .rt-card h3{font-size:1.05rem;margin:0 0 4px}
+  .rt-muted{color:var(--muted);font-size:.92rem}
+  .rt-small{font-size:.82rem}
+  .rt-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  .rt-side{position:sticky;top:76px}
+  @media (max-width:900px){.rt-grid{grid-template-columns:1fr}.rt-side{position:static}}
+  .rt-total{font:800 3.2rem Outfit,system-ui,sans-serif;color:var(--lime);line-height:1}
+  .rt-btn{font:600 .92rem Outfit,system-ui,sans-serif;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+  .rt-btn:hover{border-color:var(--lime)}
+  .rt-btn.primary{background:var(--lime);color:var(--bg);border-color:var(--lime)}
+  .rt-btn.danger:hover{border-color:#ff6b6b;color:#ff9b9b}
+  .rt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .rt-mission{border-top:1px solid var(--line);padding:12px 0}
+  .rt-mission:first-of-type{border-top:0}
+  .rt-mhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .rt-mhead b{font-size:1.02rem}
+  .rt-pts{font:600 .95rem 'JetBrains Mono',monospace;color:var(--amber);white-space:nowrap}
+  .rt-cond{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .rt-cond > span{flex:1 1 260px;font-size:.95rem}
+  .rt-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .rt-seg button{font:600 .88rem Outfit,system-ui,sans-serif;background:transparent;color:var(--text);border:0;border-left:1px solid var(--line);padding:6px 12px;cursor:pointer;min-width:42px}
+  .rt-seg button:first-child{border-left:0}
+  .rt-seg button.on{background:var(--lime);color:var(--bg)}
+  .rt-seg button:disabled{opacity:.35;cursor:not-allowed}
+  .rt-note{font-size:.82rem;color:var(--muted);margin-top:6px}
+  .rt-badge{display:inline-block;font-size:.72rem;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--muted);vertical-align:middle}
+  .rt-timer{font:500 3rem 'JetBrains Mono',monospace;text-align:center;margin:6px 0}
+  .rt-timer.end{color:#ff8080}
+  .rt-list{list-style:none;padding:0;margin:8px 0 0}
+  .rt-list li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:.92rem}
+  .rt-input,.rt-wrap select,.rt-wrap input[type=text],.rt-wrap input[type=number],.rt-wrap textarea{font:500 .95rem Outfit,system-ui,sans-serif;background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+  .rt-wrap input[type=number]{width:80px}
+  .rt-table{width:100%;border-collapse:collapse;font-size:.92rem}
+  .rt-table th,.rt-table td{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  .rt-table th{color:var(--muted);font-weight:600}
+  .rt-tablewrap{overflow-x:auto}
+  .rt-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .rt-chip{font:600 .82rem 'JetBrains Mono',monospace;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:4px 7px;cursor:pointer}
+  .rt-chip.on{background:var(--run,var(--lime));color:#06121f;border-color:transparent}
+  .rt-chip.taken{opacity:.35}
+  .rt-canvas{width:100%;aspect-ratio:2/1;background:#0d3324;border-radius:12px;touch-action:none;display:block;cursor:crosshair}
+  .rt-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
+  .rt-rub td.lvl{width:15%;text-align:center}
+  .rt-rub td.lvl button{width:100%;font:600 .8rem Outfit,system-ui,sans-serif;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 4px;cursor:pointer;line-height:1.25}
+  .rt-rub td.lvl button.on{background:var(--lime);color:var(--bg);border-color:var(--lime)}
+  .rt-rub .area td{background:rgba(166,226,46,.08);font-weight:600}
+  .rt-cv{color:var(--amber);font-size:.8rem;font-weight:600;white-space:nowrap}
+  .rt-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+  .rt-stat div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .rt-stat b{display:block;font-size:1.6rem;color:var(--lime)}
+  .rt-rank1 td:first-child{color:var(--lime);font-weight:800}
+  @media print{.nav,.footer,.page-hero,.rt-tabs,.rt-noprint{display:none!important}.rt-panel{display:none!important}.rt-panel.on{display:block!important}body{background:#fff;color:#000}.rt-card{border-color:#999;background:#fff}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="Mechanical Masters home">
+    <span class="brand-mark">MM</span>
+    <span class="brand-text">Mechanical Masters <small>#67741</small></span>
+  </a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+  <nav id="nav-links" class="nav-links">
+    <a href="./">Home</a>
+    <a href="games.html">Games</a>
+    <a href="robot-tools.html" aria-current="page">Robot Tools</a>
+    <a href="team-hub.html">Team Hub</a>
+    <a href="fundraising.html">Fundraising</a>
+    <a class="nav-cta" href="fundraising.html#give">Support us</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-hero">
+  <p class="kicker">Robot Tools · BIOGLOW 2026-27</p>
+  <h1>Score. Plan. <span class="lime">Practice.</span></h1>
+  <p class="lead">A robot game scorer with a match timer, a run planner with a field sketch, judging rubric practice and a scrimmage tournament scorer. Scoring follows the official Robot Game Rulebook and Challenge Updates. Everything is saved in this browser only.</p>
+</section>
+
+<div class="rt-wrap">
+  <div class="rt-tabs rt-noprint" role="tablist">
+    <button class="tab active" role="tab" data-tab="scorer">Scorer &amp; timer</button>
+    <button class="tab" role="tab" data-tab="planner">Strategy planner</button>
+    <button class="tab" role="tab" data-tab="rubrics">Judging rubrics</button>
+    <button class="tab" role="tab" data-tab="tournament">Tournament scorer</button>
+  </div>
+  <div id="rt-scorer" class="rt-panel on"></div>
+  <div id="rt-planner" class="rt-panel"></div>
+  <div id="rt-rubrics" class="rt-panel"></div>
+  <div id="rt-tournament" class="rt-panel"></div>
+  <p class="rt-muted rt-small">Point values were checked against the 2026-27 BIOGLOW Robot Game Rulebook and the Challenge Updates of Oct 14, 2026. Rubrics follow the official 2026-27 Innovation Project and Robot Design rubrics. At an event the head referee and judges decide; check the latest
+    <a href="https://www.firstinspires.org/resources/library/fll/season-materials" target="_blank" rel="noopener">official season materials</a>.</p>
+</div>
+</main>
+
+<footer class="footer">
+  <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
+  <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
+</footer>
+<script src="script.js?v=3"></script>
+<script src="robot-tools.js?v=1"></script>
+</body>
+</html>
