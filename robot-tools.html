@@ -62,7 +62,15 @@
   .rt-chip{font:600 .82rem 'JetBrains Mono',monospace;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:4px 7px;cursor:pointer}
   .rt-chip.on{background:var(--run,var(--lime));color:#06121f;border-color:transparent}
   .rt-chip.taken{opacity:.35}
-  .rt-canvas{width:100%;aspect-ratio:1637/924;background:#0d3324;border-radius:12px;touch-action:none;display:block;cursor:crosshair}
+  .rt-canvas{width:100%;aspect-ratio:2019/1143;background:#0d3324;border-radius:12px;touch-action:none;display:block;cursor:crosshair}
+  .rt-canvasbox{position:relative}
+  .rt-readout{position:absolute;left:8px;top:8px;background:rgba(6,18,31,.85);color:#fff;font:600 .85rem 'JetBrains Mono',monospace;padding:4px 10px;border-radius:8px;pointer-events:none}
+  .rt-fieldwrap details{margin-top:8px}
+  .rt-fieldwrap summary{cursor:pointer;color:var(--muted)}
+  .rt-fs{position:fixed;inset:0;z-index:100;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}
+  .rt-fs .rt-canvasbox{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+  .rt-fs .rt-canvas{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 150px)}
+  body.rt-noscroll{overflow:hidden}
   .rt-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
   .rb-sheet{background:#fff;color:#1b1b1b;border-radius:14px;padding:18px;margin-bottom:16px;--c1:#e4e9f8;--c2:#b9c6ee;--c3:#8ea5e2;--c4:#5f82d6;--band:#d3dcf4;--acc:#2f56c4}
   .rb-sheet.rb-rd{--c1:#e5f5e9;--c2:#b6e2c1;--c3:#86d29a;--c4:#4fbe6a;--band:#cdebd4;--acc:#1f9a47}
@@ -140,6 +148,6 @@
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
 <script src="script.js?v=3"></script>
-<script src="robot-tools.js?v=5"></script>
+<script src="robot-tools.js?v=6"></script>
 </body>
 </html>

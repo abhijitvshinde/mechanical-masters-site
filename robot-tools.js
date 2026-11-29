@@ -286,13 +286,14 @@
   const missionMax = Object.fromEntries(MISSIONS.map((m) => [m.id, m.max]));
   const missionName = Object.fromEntries(MISSIONS.map((m) => [m.id, m.name]));
 
-  let plan = load("plan", null) || { name: "Plan A", runs: [{ side: "left", missions: [], attach: "", secs: 25, note: "", paths: [] }] };
+  let plan = load("plan", null) || { name: "Plan A", runs: [{ side: "left", missions: [], attach: "", secs: 25, note: "", items: [] }] };
   let plans = load("plans", []);
   let activeRun = 0;
   const planner = document.getElementById("rt-planner");
   const savePlan = () => save("plan", plan);
 
   function renderPlanner() {
+    normPlan();
     const used = {};
     plan.runs.forEach((r, i) => r.missions.forEach((m) => { used[m] = i; }));
     const pts = Object.keys(used).reduce((a, m) => a + (missionMax[m] || 0), 0);
@@ -302,7 +303,7 @@
       h("div", { class: "rt-row", style: "justify-content:space-between" },
         h("h2", {}, "Strategy planner"),
         h("input", { type: "text", value: plan.name, "aria-label": "Plan name", maxlength: 40, oninput: (e) => { plan.name = e.target.value; savePlan(); } })),
-      h("p", { class: "rt-muted" }, "Split the missions into runs. Each run starts in a launch area, does its missions and comes home. Pick a run, then draw its path on the field."),
+      h("p", { class: "rt-muted" }, "Split the missions into runs. Each run starts in a launch area, does its missions and comes home. Pick a run, then plan it on the field with lines, angles and robot positions."),
       plan.runs.map((r, i) => h("div", { class: "rt-mission", style: "--run:" + RUN_COLORS[i % RUN_COLORS.length] },
         h("div", { class: "rt-mhead" },
           h("b", {}, h("span", { class: "rt-dot", style: "background:" + RUN_COLORS[i % RUN_COLORS.length] }), "Run " + (i + 1)),
@@ -326,17 +327,42 @@
           h("input", { type: "text", placeholder: "Notes", value: r.note, maxlength: 80, style: "flex:1 1 160px", "aria-label": "Notes for run " + (i + 1), oninput: (e) => { r.note = e.target.value; savePlan(); } })),
         h("div", { class: "rt-note" }, r.missions.length ? "Up to " + r.missions.reduce((a, m) => a + missionMax[m], 0) + " points" : "No missions yet"))),
       h("div", { class: "rt-row", style: "margin-top:12px" },
-        h("button", { class: "rt-btn primary", type: "button", onclick: () => { plan.runs.push({ side: "left", missions: [], attach: "", secs: 25, note: "", paths: [] }); activeRun = plan.runs.length - 1; savePlan(); renderPlanner(); } }, "+ Add run")));
+        h("button", { class: "rt-btn primary", type: "button", onclick: () => { plan.runs.push({ side: "left", missions: [], attach: "", secs: 25, note: "", items: [] }); activeRun = plan.runs.length - 1; savePlan(); renderPlanner(); } }, "+ Add run")));
 
-    const fieldCard = h("div", { class: "rt-card" },
+    const R = plan.robot;
+    const num = (key, label, min, max) => h("label", { class: "rt-small" }, label + " ",
+      h("input", { type: "number", min, max, value: R[key], "aria-label": label + " in mm", oninput: (e) => { R[key] = Math.max(min, Math.min(max, +e.target.value || 0)); savePlan(); drawField(); } }));
+    const toolBtn = (id, label, tip) => h("button", { class: "rt-btn" + (tool === id ? " primary" : ""), type: "button", title: tip,
+      onclick: () => { tool = id; draft = null; renderPlanner(); } }, label);
+    const fieldCard = h("div", { class: "rt-card rt-fieldwrap" + (fullScreen ? " rt-fs" : ""), id: "rt-fieldwrap" },
       h("div", { class: "rt-row", style: "justify-content:space-between" },
-        h("h3", {}, "Field sketch · Run " + (activeRun + 1)),
+        h("h3", {}, h("span", { class: "rt-dot", style: "background:" + RUN_COLORS[activeRun % RUN_COLORS.length] }), "Run " + (activeRun + 1) + " · field"),
         h("span", { class: "rt-row rt-noprint" },
-          h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].paths.pop(); savePlan(); drawField(); } }, "Undo"),
-          h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].paths = []; savePlan(); drawField(); } }, "Clear run"),
-          h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture"))),
-      h("canvas", { id: "rt-field", class: "rt-canvas", width: 1600, height: 903, "aria-label": "Field sketch. Drag to draw the robot's path." }),
-      h("p", { class: "rt-muted rt-small" }, "Official 2026-27 BIOGLOW mat. Numbers mark roughly where each mission model sits (green = in your plan); white squares are the docks for M13–M15. Red home is on the left, blue home on the right."));
+          fullScreen ? h("select", { "aria-label": "Run to draw", onchange: (e) => { activeRun = +e.target.value; renderPlanner(); } },
+            plan.runs.map((r, i) => h("option", { value: i, selected: i === activeRun }, "Run " + (i + 1)))) : null,
+          h("button", { class: "rt-btn", type: "button", onclick: () => { setFull(!fullScreen); } }, fullScreen ? "Exit full screen" : "Full screen"))),
+      h("div", { class: "rt-row rt-noprint", style: "margin:8px 0" },
+        toolBtn("line", "Line", "Drag a straight line. Shows length (mm) and heading. Hold Shift to snap to 15 degrees."),
+        toolBtn("angle", "Angle", "Click 3 points: start, corner, end. Shows the angle and the turn."),
+        toolBtn("robot", "Robot", "Click to place the robot, drag to point it. Hold Shift to snap to 15 degrees."),
+        toolBtn("pen", "Pen", "Freehand drawing"),
+        h("span", { style: "flex:1" }),
+        h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].items.pop(); draft = null; savePlan(); drawField(); } }, "Undo"),
+        h("button", { class: "rt-btn", type: "button", onclick: () => { if (confirm("Clear everything drawn for run " + (activeRun + 1) + "?")) { plan.runs[activeRun].items = []; savePlan(); drawField(); } } }, "Clear run"),
+        h("label", { class: "rt-small" }, h("input", { type: "checkbox", checked: showNums, onchange: (e) => { showNums = e.target.checked; drawField(); } }), " Mission numbers"),
+        h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + " run " + (activeRun + 1) + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture")),
+      h("div", { class: "rt-canvasbox" },
+        h("canvas", { id: "rt-field", class: "rt-canvas", width: 1600, height: Math.round(1600 * MAT_H / MAT_W), "aria-label": "Field. Use the tools to draw lines, angles and robot positions." }),
+        h("div", { id: "rt-readout", class: "rt-readout" }, "Move over the mat")),
+      h("details", { class: "rt-noprint", open: tool === "robot" },
+        h("summary", { class: "rt-small" }, "Robot size (mm)"),
+        h("div", { class: "rt-row", style: "margin-top:8px" },
+          num("w", "Width", 50, 400), num("l", "Length", 50, 400),
+          num("arm", "Front arm length", 0, 400), num("armW", "Arm width", 5, 300),
+          h("label", { class: "rt-small" }, "Side block ", h("select", { onchange: (e) => { R.side = e.target.value; savePlan(); drawField(); } },
+            [["none", "None"], ["left", "Left"], ["right", "Right"], ["both", "Both"]].map(([v, t]) => h("option", { value: v, selected: R.side === v }, t)))),
+          num("sideW", "Block sticks out", 5, 300), num("sideL", "Block length", 5, 400))),
+      h("p", { class: "rt-muted rt-small" }, "Official BIOGLOW mat, about 2019 x 1143 mm (79.5 x 45 in). X is measured from the left wall, Y from the home (bottom) wall. Heading 0\u00b0 points straight up the mat, 90\u00b0 to the right."));
 
     const side = h("div", { class: "rt-side" },
       h("div", { class: "rt-card", id: "rt-plan-totals" }),
@@ -344,7 +370,7 @@
         h("h3", {}, "Saved plans"),
         h("div", { class: "rt-row" },
           h("button", { class: "rt-btn primary", type: "button", onclick: () => { plans = plans.filter((p) => p.name !== plan.name); plans.unshift(clone(plan)); save("plans", plans); renderPlanner(); } }, "Save plan"),
-          h("button", { class: "rt-btn", type: "button", onclick: () => { if (confirm("Start a new empty plan? (Save this one first.)")) { plan = { name: "Plan " + String.fromCharCode(65 + plans.length % 26), runs: [{ side: "left", missions: [], attach: "", secs: 25, note: "", paths: [] }] }; activeRun = 0; savePlan(); renderPlanner(); } } }, "New"),
+          h("button", { class: "rt-btn", type: "button", onclick: () => { if (confirm("Start a new empty plan? (Save this one first.)")) { plan = { name: "Plan " + String.fromCharCode(65 + plans.length % 26), runs: [{ side: "left", missions: [], attach: "", secs: 25, note: "", items: [] }] }; activeRun = 0; savePlan(); renderPlanner(); } } }, "New"),
           h("button", { class: "rt-btn", type: "button", onclick: () => window.print() }, "Print")),
         plans.length ? h("ul", { class: "rt-list" }, plans.map((p, i) => h("li", {},
           h("span", {}, p.name, h("span", { class: "rt-muted rt-small" }, " · " + p.runs.length + " runs")),
@@ -373,68 +399,183 @@
     }
   }
 
-  // Real mat photo (assets/field-mat.jpg, top-down, cropped to the mat) replaces the simple map when present.
+  // ---------- field drawing (all positions in mm; origin = top-left corner of the mat) ----------
+  const MAT_W = 2019, MAT_H = 1143;     // mat about 79.5 x 45 in (93 in table minus two 6.75 in storage areas)
+  let tool = "line", draft = null, showNums = true, fullScreen = false, lastHeading = 0;
   let fieldImg = null;
-  (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg"; })();
-  let drawing = null;
+  (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg?v=2"; })();
+  function normPlan() {
+    plan.robot = Object.assign({ w: 180, l: 200, arm: 100, armW: 40, side: "none", sideW: 40, sideL: 80 }, plan.robot || {});
+    plan.runs.forEach((r) => {
+      if (!r.items) r.items = (r.paths || []).filter((q) => q.length > 1).map((q) => ({ t: "pen", pts: q.map(([x, y]) => [x * MAT_W, y * MAT_H]) }));
+      delete r.paths;
+    });
+  }
+  function setFull(on) {
+    fullScreen = on;
+    try {
+      if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+      else if (!on && document.fullscreenElement) document.exitFullscreen();
+    } catch (e) { /* not supported */ }
+    document.body.classList.toggle("rt-noscroll", on);
+    renderPlanner();
+  }
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && fullScreen) { fullScreen = false; document.body.classList.remove("rt-noscroll"); renderPlanner(); } });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && fullScreen && !document.fullscreenElement) setFull(false);
+    if (e.key === "Escape" && draft) { draft = null; drawField(); }
+  });
+
+  const heading = (a, b) => ((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI) + 360) % 360;
+  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  function snapDir(a, b, on) {
+    if (!on) return b;
+    const len = dist(a, b), hd = Math.round(heading(a, b) / 15) * 15 * Math.PI / 180;
+    return [a[0] + len * Math.sin(hd), a[1] - len * Math.cos(hd)];
+  }
+  function snapPoint(q) {   // stick to line ends / robot centres already on this run
+    let best = null, bd = 25;
+    for (const it of plan.runs[activeRun].items) {
+      const pts = it.t === "line" ? [it.a, it.b] : it.t === "robot" ? [[it.x, it.y]] : it.t === "angle" ? [it.a, it.b, it.c] : [];
+      for (const z of pts) { const d = dist(q, z); if (d < bd) { bd = d; best = z; } }
+    }
+    return best ? best.slice() : q;
+  }
+  const fmtH = (x) => Math.round(x) % 360 + "\u00b0";
+  function angleAt(a, b, c) {
+    let d = Math.abs(Math.atan2(a[1] - b[1], a[0] - b[0]) - Math.atan2(c[1] - b[1], c[0] - b[0])) * 180 / Math.PI;
+    return d > 180 ? 360 - d : d;
+  }
+
   function setupCanvas() {
     const c = document.getElementById("rt-field");
     if (!c) return;
-    const pos = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-    c.addEventListener("pointerdown", (e) => { c.setPointerCapture(e.pointerId); drawing = [pos(e)]; plan.runs[activeRun].paths.push(drawing); });
-    c.addEventListener("pointermove", (e) => { if (!drawing) return; drawing.push(pos(e)); drawField(); });
-    const end = () => { if (!drawing) return; plan.runs[activeRun].paths[plan.runs[activeRun].paths.length - 1] =
-      drawing.filter((p, i) => i % 2 === 0 || i === drawing.length - 1).map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]);
-      drawing = null; savePlan(); drawField(); };
-    c.addEventListener("pointerup", end);
-    c.addEventListener("pointercancel", end);
+    const out = document.getElementById("rt-readout");
+    const mm = (e) => { const r = c.getBoundingClientRect(); return [Math.max(0, Math.min(MAT_W, (e.clientX - r.left) / r.width * MAT_W)), Math.max(0, Math.min(MAT_H, (e.clientY - r.top) / r.height * MAT_H))]; };
+    const where = (q) => "X " + Math.round(q[0]) + " mm \u00b7 Y " + Math.round(MAT_H - q[1]) + " mm";
+    const run = () => plan.runs[activeRun];
+    const commit = (it) => { run().items.push(it); draft = null; savePlan(); drawField(); };
+    let down = false;
+    c.addEventListener("pointerdown", (e) => {
+      const q = mm(e); c.setPointerCapture(e.pointerId); down = true;
+      if (tool === "pen") draft = { t: "pen", pts: [q] };
+      else if (tool === "line") { const s0 = snapPoint(q); draft = { t: "line", a: s0, b: s0 }; }
+      else if (tool === "robot") { const s0 = snapPoint(q); draft = { t: "robot", x: s0[0], y: s0[1], h: lastHeading }; }
+      else if (tool === "angle") {
+        const s0 = snapPoint(q);
+        if (!draft || draft.t !== "angle") draft = { t: "angle", pts: [s0, s0] };
+        else { draft.pts[draft.pts.length - 1] = s0; if (draft.pts.length === 3) { commit({ t: "angle", a: draft.pts[0], b: draft.pts[1], c: draft.pts[2] }); return; } draft.pts.push(s0); }
+      }
+      drawField();
+    });
+    c.addEventListener("pointermove", (e) => {
+      const q = mm(e);
+      let msg = where(q);
+      if (draft && draft.t === "pen" && down) draft.pts.push(q);
+      if (draft && draft.t === "line" && down) { draft.b = snapDir(draft.a, q, e.shiftKey); msg = Math.round(dist(draft.a, draft.b)) + " mm \u00b7 heading " + fmtH(heading(draft.a, draft.b)); }
+      if (draft && draft.t === "robot" && down && dist([draft.x, draft.y], q) > 15) {
+        draft.h = e.shiftKey ? Math.round(heading([draft.x, draft.y], q) / 15) * 15 : heading([draft.x, draft.y], q);
+        msg = "Robot at " + where([draft.x, draft.y]) + " \u00b7 heading " + fmtH(draft.h);
+      }
+      if (draft && draft.t === "angle") {
+        draft.pts[draft.pts.length - 1] = q;
+        if (draft.pts.length === 3) { const d = angleAt(draft.pts[0], draft.pts[1], draft.pts[2]); msg = "Angle " + d.toFixed(1) + "\u00b0 \u00b7 turn " + (180 - d).toFixed(1) + "\u00b0"; }
+        else msg = "Now click the corner point";
+      }
+      if (out) out.textContent = msg;
+      if (draft) drawField();
+    });
+    const up = () => {
+      if (!down) return; down = false;
+      if (!draft) return;
+      if (draft.t === "pen") { if (draft.pts.length > 1) commit({ t: "pen", pts: draft.pts.filter((z, i) => i % 2 === 0 || i === draft.pts.length - 1).map((z) => [Math.round(z[0]), Math.round(z[1])]) }); else draft = null; }
+      else if (draft.t === "line") { if (dist(draft.a, draft.b) > 5) commit({ t: "line", a: draft.a.map(Math.round), b: draft.b.map(Math.round) }); else draft = null; }
+      else if (draft.t === "robot") { lastHeading = draft.h; commit({ t: "robot", x: Math.round(draft.x), y: Math.round(draft.y), h: Math.round(draft.h * 10) / 10 }); }
+      drawField();
+    };
+    c.addEventListener("pointerup", up);
+    c.addEventListener("pointercancel", up);
   }
+
   function drawField() {
     const c = document.getElementById("rt-field");
     if (!c) return;
-    const g = c.getContext("2d"), W = c.width, H = c.height;
+    const g = c.getContext("2d"), W = c.width, H = c.height, k = W / MAT_W;
     g.clearRect(0, 0, W, H);
-    const real = !!fieldImg;
-    if (real) g.drawImage(fieldImg, 0, 0, W, H);
+    if (fieldImg) g.drawImage(fieldImg, 0, 0, W, H);
     else { g.fillStyle = "#14532d"; g.fillRect(0, 0, W, H); }
-    if (!real) {
-    g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1;
-    for (let x = 0; x < W; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-    for (let y = 0; y < H; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    // Home areas: quarter circles in the bottom corners (left red, right blue)
-    [["#ef4444", 0, 0], ["#3b82f6", W, Math.PI * 1.5]].forEach(([col, x]) => {
-      g.fillStyle = col + "33"; g.strokeStyle = col; g.lineWidth = 4; g.beginPath();
-      g.moveTo(x, H); g.arc(x, H, H * 0.42, x ? Math.PI : Math.PI * 1.5, x ? Math.PI * 1.5 : Math.PI * 2); g.closePath(); g.fill(); g.stroke();
-    });
-    g.fillStyle = "rgba(255,255,255,.75)"; g.font = "600 20px Outfit, sans-serif"; g.textAlign = "center";
-    g.fillText("LEFT HOME", W * 0.1, H - 16); g.fillText("RIGHT HOME", W * 0.9, H - 16);
-    }
-    DOCKS.forEach(([x, y]) => { g.strokeStyle = "#fff"; g.lineWidth = 4; g.strokeRect(x * W - 22, y * H - 22, 44, 44); });
-    g.font = "700 18px 'JetBrains Mono', monospace";
-    const done = new Set(plan.runs.flatMap((r) => r.missions));
-    Object.entries(SPOTS).forEach(([id, [x, y]]) => {
-      const mid = id === "10b" ? "M10" : id;
-      g.fillStyle = done.has(mid) ? "#a6e22e" : "#dc2626"; g.beginPath(); g.roundRect(x * W - 24, y * H - 15, 48, 30, 8); g.fill();
-      g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
-      g.fillStyle = done.has(mid) ? "#06121f" : "#fff"; g.fillText(mid.slice(1), x * W, y * H + 6);
-    });
-    drawPaths(g, W, H);
-  }
-  function drawPaths(g, W, H) {
-    plan.runs.forEach((r, i) => {
-      g.strokeStyle = RUN_COLORS[i % RUN_COLORS.length]; g.lineWidth = i === activeRun ? 6 : 3; g.lineCap = g.lineJoin = "round";
-      g.globalAlpha = i === activeRun ? 1 : 0.55;
-      r.paths.forEach((p) => {
-        if (p.length < 2) return;
-        g.beginPath(); g.moveTo(p[0][0] * W, p[0][1] * H); p.forEach(([x, y]) => g.lineTo(x * W, y * H)); g.stroke();
-        const [a, b] = [p[p.length - 2], p[p.length - 1]], ang = Math.atan2((b[1] - a[1]) * H, (b[0] - a[0]) * W);
-        g.beginPath(); g.moveTo(b[0] * W, b[1] * H);
-        g.lineTo(b[0] * W - 16 * Math.cos(ang - 0.5), b[1] * H - 16 * Math.sin(ang - 0.5));
-        g.moveTo(b[0] * W, b[1] * H);
-        g.lineTo(b[0] * W - 16 * Math.cos(ang + 0.5), b[1] * H - 16 * Math.sin(ang + 0.5)); g.stroke();
+    if (showNums) {
+      DOCKS.forEach(([x, y]) => { g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 3; g.strokeRect(x * W - 20, y * H - 20, 40, 40); });
+      g.font = "700 16px 'JetBrains Mono', monospace"; g.textAlign = "center";
+      const done = new Set(plan.runs.flatMap((r) => r.missions));
+      Object.entries(SPOTS).forEach(([id, [x, y]]) => {
+        const mid = id === "10b" ? "M10" : id;
+        g.globalAlpha = 0.9;
+        g.fillStyle = done.has(mid) ? "#a6e22e" : "#dc2626"; g.beginPath(); g.roundRect(x * W - 20, y * H - 13, 40, 26, 7); g.fill();
+        g.globalAlpha = 1; g.fillStyle = done.has(mid) ? "#06121f" : "#fff"; g.fillText(mid.slice(1), x * W, y * H + 6);
       });
+    }
+    plan.runs.forEach((r, i) => {
+      const col = RUN_COLORS[i % RUN_COLORS.length], on = i === activeRun;
+      g.globalAlpha = on ? 1 : 0.4;
+      r.items.forEach((it) => drawItem(g, it, col, k, on));
       g.globalAlpha = 1;
     });
+    if (draft) {
+      const col = RUN_COLORS[activeRun % RUN_COLORS.length];
+      if (draft.t === "angle") { const [a, b, c2] = draft.pts; drawItem(g, draft.pts.length === 3 ? { t: "angle", a, b, c: c2 } : { t: "line", a, b, ghost: true }, col, k, true); }
+      else drawItem(g, draft, col, k, true);
+    }
+  }
+  function label(g, text, x, y) {
+    g.save(); g.globalAlpha = 1;
+    g.font = "700 22px Outfit, sans-serif"; g.textAlign = "center";
+    const w = g.measureText(text).width + 14;
+    g.fillStyle = "rgba(6,18,31,.85)"; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 26, 6); g.fill();
+    g.fillStyle = "#fff"; g.fillText(text, x, y + 4);
+    g.restore();
+  }
+  function arrowHead(g, a, b, k) {
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), x = b[0] * k, y = b[1] * k;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - 18 * Math.cos(ang - 0.45), y - 18 * Math.sin(ang - 0.45));
+    g.moveTo(x, y); g.lineTo(x - 18 * Math.cos(ang + 0.45), y - 18 * Math.sin(ang + 0.45)); g.stroke();
+  }
+  function drawItem(g, it, col, k, on) {
+    g.strokeStyle = col; g.fillStyle = col; g.lineCap = g.lineJoin = "round";
+    if (it.t === "pen") {
+      if (it.pts.length < 2) return;
+      g.lineWidth = on ? 5 : 3; g.beginPath(); g.moveTo(it.pts[0][0] * k, it.pts[0][1] * k);
+      it.pts.forEach(([x, y]) => g.lineTo(x * k, y * k)); g.stroke();
+      arrowHead(g, it.pts[it.pts.length - 2], it.pts[it.pts.length - 1], k);
+    } else if (it.t === "line") {
+      g.lineWidth = on ? 5 : 3; g.setLineDash(it.ghost ? [10, 8] : []);
+      g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); g.stroke(); g.setLineDash([]);
+      [it.a, it.b].forEach(([x, y]) => { g.beginPath(); g.arc(x * k, y * k, 5, 0, Math.PI * 2); g.fill(); });
+      if (!it.ghost) {
+        arrowHead(g, it.a, it.b, k);
+        if (on) label(g, Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(heading(it.a, it.b)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
+      }
+    } else if (it.t === "angle") {
+      g.lineWidth = 3; g.setLineDash([8, 6]);
+      g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); g.lineTo(it.c[0] * k, it.c[1] * k); g.stroke(); g.setLineDash([]);
+      const a1 = Math.atan2(it.a[1] - it.b[1], it.a[0] - it.b[0]), a2 = Math.atan2(it.c[1] - it.b[1], it.c[0] - it.b[0]);
+      let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      g.beginPath(); g.arc(it.b[0] * k, it.b[1] * k, 40, a1, a1 + d, d < 0); g.stroke();
+      const deg = angleAt(it.a, it.b, it.c);
+      if (on) label(g, deg.toFixed(1) + "\u00b0 (turn " + (180 - deg).toFixed(1) + "\u00b0)", it.b[0] * k + 70 * Math.cos(a1 + d / 2), it.b[1] * k + 70 * Math.sin(a1 + d / 2));
+    } else if (it.t === "robot") {
+      const R = plan.robot;
+      g.save(); g.translate(it.x * k, it.y * k); g.rotate(it.h * Math.PI / 180); g.scale(k, k);
+      const rect = (x, y, w, hh) => { g.fillStyle = col + "55"; g.fillRect(x, y, w, hh); g.lineWidth = 3 / k; g.strokeStyle = col; g.strokeRect(x, y, w, hh); };
+      rect(-R.w / 2, -R.l / 2, R.w, R.l);
+      if (R.arm > 0) rect(-R.armW / 2, -R.l / 2 - R.arm, R.armW, R.arm);
+      if (R.side === "left" || R.side === "both") rect(-R.w / 2 - R.sideW, -R.l / 2, R.sideW, R.sideL);
+      if (R.side === "right" || R.side === "both") rect(R.w / 2, -R.l / 2, R.sideW, R.sideL);
+      g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -R.l / 2 + 12); g.lineTo(-R.w / 6, -R.l / 2 + 12 + R.w / 5); g.lineTo(R.w / 6, -R.l / 2 + 12 + R.w / 5); g.closePath(); g.fill();
+      g.restore();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(it.x * k, it.y * k, 4, 0, Math.PI * 2); g.fill();
+      if (on) label(g, fmtH(it.h), it.x * k, it.y * k + (plan.robot.l / 2 + 40) * k);
+    }
   }
 
   /* =====================================================================
