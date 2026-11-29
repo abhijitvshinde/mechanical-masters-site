@@ -31,6 +31,11 @@
   .rt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .rt-mission{border-top:1px solid var(--line);padding:12px 0}
   .rt-mission:first-of-type{border-top:0}
+  .rt-mission.has-photo{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:14px}
+  .rt-mission.has-photo > :not(.rt-photo){grid-column:2}
+  .rt-photo{grid-row:1 / span 9;width:120px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+  .rt-photo.big{position:fixed;inset:5vh 5vw;width:90vw;height:90vh;object-fit:contain;z-index:50;background:rgba(0,0,0,.9);cursor:zoom-out}
+  @media (max-width:560px){.rt-mission.has-photo{grid-template-columns:72px minmax(0,1fr)}.rt-photo{width:72px;height:72px}}
   .rt-mhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
   .rt-mhead b{font-size:1.02rem}
   .rt-pts{font:600 .95rem 'JetBrains Mono',monospace;color:var(--amber);white-space:nowrap}
@@ -59,11 +64,29 @@
   .rt-chip.taken{opacity:.35}
   .rt-canvas{width:100%;aspect-ratio:2/1;background:#0d3324;border-radius:12px;touch-action:none;display:block;cursor:crosshair}
   .rt-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
-  .rt-rub td.lvl{width:15%;text-align:center}
-  .rt-rub td.lvl button{width:100%;font:600 .8rem Outfit,system-ui,sans-serif;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 4px;cursor:pointer;line-height:1.25}
-  .rt-rub td.lvl button.on{background:var(--lime);color:var(--bg);border-color:var(--lime)}
-  .rt-rub .area td{background:rgba(166,226,46,.08);font-weight:600}
-  .rt-cv{color:var(--amber);font-size:.8rem;font-weight:600;white-space:nowrap}
+  .rb-sheet{background:#fff;color:#1b1b1b;border-radius:14px;padding:18px;margin-bottom:16px;--c1:#e4e9f8;--c2:#b9c6ee;--c3:#8ea5e2;--c4:#5f82d6;--band:#d3dcf4;--acc:#2f56c4}
+  .rb-sheet.rb-rd{--c1:#e5f5e9;--c2:#b6e2c1;--c3:#86d29a;--c4:#4fbe6a;--band:#cdebd4;--acc:#1f9a47}
+  .rb-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .rb-title h2{color:var(--acc);font-size:1.7rem;margin:0}
+  .rb-title span{font:700 1.05rem 'JetBrains Mono',monospace;color:#333}
+  .rb-inst{font-size:.88rem;color:#444;margin:4px 0 12px}
+  .rb-table{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;border:1px solid #9aa3ad;border-radius:10px;overflow:hidden;font-size:.84rem}
+  .rb-table th{font-weight:700;text-align:center;padding:8px 6px;color:#222;width:25%;border-left:1px solid #9aa3ad}
+  .rb-table th:first-child{border-left:0}
+  .rb-h1{background:var(--c1)}.rb-h2{background:var(--c2)}.rb-h3{background:var(--c3)}.rb-h4{background:var(--c4)}
+  .rb-how{font-weight:400;font-style:italic;font-size:.76rem;margin-top:4px;background:#fff;color:#444;border-radius:4px;padding:2px}
+  .rb-area td{background:var(--band);padding:8px 10px;border-top:1px solid #9aa3ad;color:#222}
+  .rb-area b{font-size:1rem;letter-spacing:.02em}
+  .rb-row td{border-top:1px solid #c4cad1;border-left:1px solid #c4cad1;padding:6px;vertical-align:middle;background:#fff}
+  .rb-row td:first-child{border-left:0}
+  .rb-cell{display:flex;align-items:center;gap:8px;cursor:pointer;color:#222;line-height:1.25}
+  .rb-box{flex:0 0 26px;width:26px;height:26px;border:1.5px solid #333;border-radius:3px;background:#fff;color:#333;padding:0;cursor:pointer;display:grid;place-items:center}
+  .rb-box.gear{border:0;border-radius:50%}
+  .rb-box.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .rb-box.on::after{content:"✓";font-weight:800;font-size:15px}
+  .rb-box.gear.on svg{display:none}
+  .rb-ex textarea{flex:1;min-width:0;font:400 .8rem Outfit,system-ui,sans-serif;border:1px solid #c4cad1;border-radius:6px;padding:4px;color:#222;background:#fff}
+  .rb-foot{display:flex;gap:6px;align-items:center;font-size:.8rem;font-style:italic;color:#444;margin:10px 0 0}
   .rt-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
   .rt-stat div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px}
   .rt-stat b{display:block;font-size:1.6rem;color:var(--lime)}
@@ -117,6 +140,6 @@
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
 <script src="script.js?v=3"></script>
-<script src="robot-tools.js?v=1"></script>
+<script src="robot-tools.js?v=3"></script>
 </body>
 </html>

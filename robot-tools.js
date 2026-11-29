@@ -179,7 +179,10 @@
     const list = h("div", { class: "rt-card" },
       h("h2", {}, "Robot game scorer"),
       h("p", { class: "rt-muted" }, "Tap what the field looks like when the match ends. Maximum ", MAX, " points."),
-      MISSIONS.map((m) => h("div", { class: "rt-mission" },
+      MISSIONS.map((m) => h("div", { class: "rt-mission" + (m.id.startsWith("M") ? " has-photo" : "") },
+        m.id.startsWith("M") ? h("img", { class: "rt-photo", src: "assets/missions/" + m.id + ".jpg", alt: m.name + " mission model", loading: "lazy",
+          onerror: (e) => { e.target.closest(".rt-mission").classList.remove("has-photo"); e.target.remove(); },
+          onclick: (e) => e.target.classList.toggle("big") }) : null,
         h("div", { class: "rt-mhead" },
           h("b", {}, (m.id.startsWith("M") ? m.id + " · " : "") + m.name, m.noEquip ? h("span", { class: "rt-badge", title: NO_EQUIP }, "no equipment") : null),
           h("span", { class: "rt-pts" }, m.score(match) + " / " + m.max)),
@@ -370,6 +373,9 @@
     }
   }
 
+  // Real mat photo (assets/field-mat.jpg, top-down, cropped to the mat) replaces the simple map when present.
+  let fieldImg = null;
+  (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg"; })();
   let drawing = null;
   function setupCanvas() {
     const c = document.getElementById("rt-field");
@@ -388,6 +394,7 @@
     if (!c) return;
     const g = c.getContext("2d"), W = c.width, H = c.height;
     g.clearRect(0, 0, W, H);
+    if (fieldImg) { g.drawImage(fieldImg, 0, 0, W, H); drawPaths(g, W, H); return; }
     g.fillStyle = "#14532d"; g.fillRect(0, 0, W, H);
     g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1;
     for (let x = 0; x < W; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
@@ -407,6 +414,9 @@
       g.fillStyle = done.has(mid) ? "#a6e22e" : "#dc2626"; g.beginPath(); g.roundRect(x * W - 24, y * H - 15, 48, 30, 8); g.fill();
       g.fillStyle = done.has(mid) ? "#06121f" : "#fff"; g.fillText(mid.slice(1), x * W, y * H + 6);
     });
+    drawPaths(g, W, H);
+  }
+  function drawPaths(g, W, H) {
     plan.runs.forEach((r, i) => {
       g.strokeStyle = RUN_COLORS[i % RUN_COLORS.length]; g.lineWidth = i === activeRun ? 6 : 3; g.lineCap = g.lineJoin = "round";
       g.globalAlpha = i === activeRun ? 1 : 0.55;
@@ -428,21 +438,42 @@
      ===================================================================== */
   // [area, [row text, counts toward Core Values?], [row text, cv?]]
   const RUBRICS = {
-    ip: { name: "Innovation Project", areas: [
-      ["IDENTIFY", "Clearly defined, well-researched problem", [["Defining the problem", false], ["Research from different sources", true]]],
-      ["DESIGN", "Worked together on a project plan and ideas", [["Effective project plan", false], ["Every team member involved in developing it", true]]],
-      ["CREATE", "Original or improved idea with a model or drawing", [["Explaining what is innovative about the solution", true], ["Model or drawing of the solution", false]]],
-      ["ITERATE", "Shared ideas, got feedback, improved", [["Sharing the solution with people or groups", false], ["Improvements made from feedback", false]]],
-      ["COMMUNICATE", "Effective presentation that celebrates the team", [["Explaining the solution and its impact on others", true], ["Pride and enthusiasm in the presentation", true]]]
+    ip: { name: "Innovation Project", hue: "ip", areas: [
+      ["IDENTIFY", "Team clearly defined a problem and researched it well.", [
+        ["Problem definition", false, ["Problem is not clear yet", "Problem is partly clear", "Problem is clearly defined"]],
+        ["Research", true, ["Little research shown", "Some research, one or more sources", "Detailed research, many kinds of sources"]]]],
+      ["DESIGN", "Team planned the project together and developed their ideas.", [
+        ["Project plan", false, ["Little sign of a working plan", "Some sign of a working plan", "Clear, working project plan"]],
+        ["Everyone involved", true, ["Few members took part in developing it", "Some members took part", "Every member clearly took part"]]]],
+      ["CREATE", "Team made an original or improved idea and a model or drawing of it.", [
+        ["What is innovative", true, ["Innovation barely explained", "Innovation simply explained", "Innovation explained in detail"]],
+        ["Model / drawing", false, ["Model or drawing is unclear", "Simple model or drawing", "Detailed model or drawing"]]]],
+      ["ITERATE", "Team shared ideas, got feedback and improved the solution.", [
+        ["Sharing", false, ["Barely shared with others", "Shared with one person or group", "Shared with several people or groups"]],
+        ["Improving from feedback", false, ["Few improvements from feedback", "Some improvements from feedback", "Clear improvements from feedback"]]]],
+      ["COMMUNICATE", "Team presented the solution, its impact, and celebrated their progress.", [
+        ["Solution and impact", true, ["Solution and impact unclear", "Solution and impact partly clear", "Solution and impact clearly explained"]],
+        ["Pride and enthusiasm", true, ["Little pride or enthusiasm", "Some pride or enthusiasm", "Lots of pride and enthusiasm"]]]]
     ] },
-    rd: { name: "Robot Design", areas: [
-      ["IDENTIFY", "Mission strategy, resources and help", [["Mission strategy", false], ["Using building and coding resources", true]]],
-      ["DESIGN", "Collaborative designs; everyone builds and codes", [["Every team member contributed ideas", true], ["Building and coding skills in every member", false]]],
-      ["CREATE", "Original or improved designs for the strategy", [["Explaining attachments and their purpose", false], ["Explaining code and sensor use", false]]],
-      ["ITERATE", "Tested repeatedly and improved", [["Testing the robot and code", false], ["Improvements made from testing", true]]],
-      ["COMMUNICATE", "Explained the process and celebrated progress", [["Explaining the process and lessons learned", true], ["Pride and enthusiasm for the work", true]]]
+    rd: { name: "Robot Design", hue: "rd", areas: [
+      ["IDENTIFY", "Team chose missions, explored building and coding resources, and asked for help when needed.", [
+        ["Mission strategy", false, ["Little sign of a strategy", "Some sign of a strategy", "Clear mission strategy"]],
+        ["Building and coding resources", true, ["Barely used resources", "Used some resources", "Clearly used resources to support the strategy"]]]],
+      ["DESIGN", "Team designed together and everyone built up building and coding skills.", [
+        ["Everyone's ideas", true, ["Few members added ideas", "Some members added ideas", "Every member clearly added ideas"]],
+        ["Skills in every member", false, ["Few members show the skills", "Some members show the skills", "Every member clearly shows the skills"]]]],
+      ["CREATE", "Team made original or improved designs that fit their strategy.", [
+        ["Attachments and purpose", false, ["Attachments unclear", "Attachments simply explained", "Innovative attachments clearly explained"]],
+        ["Code and sensors", false, ["Code and sensors unclear", "Code and sensors simply explained", "Innovative code and sensors clearly explained"]]]],
+      ["ITERATE", "Team tested the robot and code again and again and improved them.", [
+        ["Testing", false, ["Little testing shown", "Some testing shown", "Repeated testing clearly shown"]],
+        ["Improving from testing", true, ["Few improvements from testing", "Some improvements from testing", "Clear improvements from testing"]]]],
+      ["COMMUNICATE", "Team explained what they learned and celebrated their progress.", [
+        ["Process and lessons", true, ["Process and lessons unclear", "Process and lessons simply explained", "Process and lessons explained in detail"]],
+        ["Pride and enthusiasm", true, ["Little pride or enthusiasm", "Some pride or enthusiasm", "Lots of pride and enthusiasm"]]]]
     ] }
   };
+  const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.8l1.4 2.4 2.7-.8.5 2.8 2.7.9-.9 2.6 2 1.9-2 1.9.9 2.6-2.7.9-.5 2.8-2.7-.8L12 21.2l-1.4-2.4-2.7.8-.5-2.8-2.7-.9.9-2.6-2-1.9 2-1.9-.9-2.6 2.7-.9.5-2.8 2.7.8z"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   const LEVELS = [[1, "Beginning", "Minimal / unclear"], [2, "Developing", "Partial / simple"], [3, "Accomplished", "Clear / detailed"], [4, "Exceeds", "Beyond accomplished — say how"]];
   let rub = load("rubric", null) || { title: "Practice judging " + today(), ip: {}, rd: {}, notes: {}, gp: 3 };
   let rubSaves = load("rubrics", []);
@@ -465,22 +496,26 @@
     const sc = rubScores(rub);
     const table = (key) => {
       const R = RUBRICS[key];
-      return h("div", { class: "rt-card" },
-        h("h2", {}, R.name, h("span", { class: "rt-muted rt-small" }, "  " + sc[key] + " / 40")),
-        h("p", { class: "rt-muted rt-small" }, "Pick one level on every row. ", h("span", { class: "rt-cv" }, "★ CV"), " rows also count toward Core Values."),
-        h("div", { class: "rt-tablewrap" }, h("table", { class: "rt-table rt-rub" },
-          h("thead", {}, h("tr", {}, h("th", {}, "Criteria"), LEVELS.map(([n, name]) => h("th", { style: "text-align:center" }, name + " " + n)))),
+      const box = (on, cv, label, pick) => h("button", { type: "button", class: "rb-box" + (cv ? " gear" : "") + (on ? " on" : ""),
+        "aria-pressed": on ? "true" : "false", "aria-label": label, onclick: pick, html: cv ? GEAR : "" });
+      return h("div", { class: "rb-sheet rb-" + R.hue },
+        h("div", { class: "rb-title" }, h("h2", {}, R.name), h("span", {}, sc[key] + " / 40")),
+        h("p", { class: "rb-inst" }, "Tick one box on every row. If the team EXCEEDS, write how in the Exceeds column."),
+        h("div", { class: "rt-tablewrap" }, h("table", { class: "rb-table" },
+          h("thead", {}, h("tr", {}, LEVELS.map(([n, name]) => h("th", { class: "rb-h" + n }, name.toUpperCase(), h("br"), n,
+            n === 4 ? h("div", { class: "rb-how" }, "How has the team exceeded?") : null)))),
           h("tbody", {}, R.areas.map((a, ai) => [
-            h("tr", { class: "area" }, h("td", { colspan: 5 }, a[0], h("span", { class: "rt-muted", style: "font-weight:400" }, " — " + a[1]))),
-            a[2].map(([text, cv], ri) => {
+            h("tr", { class: "rb-area" }, h("td", { colspan: 4 }, h("b", {}, a[0]), " – " + a[1])),
+            a[2].map(([text, cv, desc], ri) => {
               const k = ai + "-" + ri;
-              return [h("tr", {},
-                h("td", {}, text, cv ? h("span", { class: "rt-cv" }, " ★ CV") : null),
-                LEVELS.map(([n, , hint]) => h("td", { class: "lvl" }, h("button", { type: "button", class: rub[key][k] === n ? "on" : null, title: hint,
-                  "aria-label": text + ": level " + n, onclick: () => { rub[key][k] = rub[key][k] === n ? 0 : n; set(); } }, n)))),
-              rub[key][k] === 4 ? h("tr", {}, h("td", { colspan: 5 }, h("input", { type: "text", style: "width:100%", placeholder: "How did the team exceed? (required for Exceeds)",
-                value: rub.notes[key + k] || "", oninput: (e) => { rub.notes[key + k] = e.target.value; save("rubric", rub); } }))) : null];
-            })])))));
+              const pick = (n) => () => { rub[key][k] = rub[key][k] === n ? 0 : n; set(); };
+              return h("tr", { class: "rb-row" },
+                desc.map((d, di) => h("td", {}, h("label", { class: "rb-cell" }, box(rub[key][k] === di + 1, cv, text + ": " + LEVELS[di][1], pick(di + 1)), h("span", {}, d)))),
+                h("td", { class: "rb-ex" }, h("div", { class: "rb-cell" }, box(rub[key][k] === 4, cv, text + ": Exceeds", pick(4)),
+                  rub[key][k] === 4 ? h("textarea", { rows: 2, placeholder: "How?", "aria-label": "How the team exceeded: " + text,
+                    oninput: (e) => { rub.notes[key + k] = e.target.value; save("rubric", rub); } }, rub.notes[key + k] || "") : null)));
+            })])))),
+        h("p", { class: "rb-foot" }, h("span", { html: GEAR }), " Rows with this kind of box also count toward Core Values awards. Core Values are 25% of the Champion's score."));
     };
     const cvAvg = sc.cvCount ? (sc.cv / sc.cvCount).toFixed(2) : "–";
     const side = h("div", { class: "rt-side" },
