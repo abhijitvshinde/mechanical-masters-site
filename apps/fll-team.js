@@ -458,7 +458,13 @@
         ? "Sign up to bring snacks, or to be there as a parent during the meeting — pick the time you can stay. Thank you!"
         : "Who is bringing snacks and which parents will be there at each confirmed meeting."),
       pastToggle());
-    if (!list.length) card.append(h("p", { class: "fll-muted" }, "Sign-up opens when the coach confirms meeting dates."));
+    if (state.user.role === "kid" && isSelf()) {
+      card.append(h("p", { class: "vol-open" }, icon("fa-circle-info"),
+        " Sign-ups are for parents. A parent can switch to Mother or Father here: ",
+        h("button", { class: "fll-link-btn", type: "button", onclick: () => { state.parent = null; render(); } }, "I'm a parent")));
+    }
+    if (!list.length) card.append(h("p", { class: "fll-muted" }, "Sign-up opens when the coach confirms meeting dates. " +
+      "Right now all meeting dates are still proposed."));
     for (const m of list) {
       const kinds = Object.keys(KINDS).filter((k) => k === "present" || ((m.slots || {})[k] ?? 1) > 0);
       card.append(h("div", { class: "team-meeting" }, meetingTitle(m), kinds.map((k) => volunteerSlot(m, k, canSignUp))));
