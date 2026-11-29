@@ -54,6 +54,9 @@
      ===================================================================== */
   const NO_EQUIP = "No equipment constraint: the model can't score if it touches your equipment at the end.";
   const TOKENS = [0, 10, 15, 25, 35, 50, 50];
+  const RGR = "https://firstinspires.blob.core.windows.net/fll/challenge/2026-27/fll-challenge-bioglow-rgr.pdf";
+  const VIDEO = "https://youtu.be/uhZZ8O1StiQ";
+  const rgrPage = (id) => { const n = +id.slice(1); return n ? 9 + Math.floor((n - 1) / 4) : 8; };
 
   // Default match state: what the field looks like before the robot moves.
   const BLANK = {
@@ -186,6 +189,9 @@
         h("div", { class: "rt-mhead" },
           h("b", {}, (m.id.startsWith("M") ? m.id + " · " : "") + m.name, m.noEquip ? h("span", { class: "rt-badge", title: NO_EQUIP }, "no equipment") : null),
           h("span", { class: "rt-pts" }, m.score(match) + " / " + m.max)),
+        m.id.startsWith("M") ? h("div", { class: "rt-note" },
+          h("a", { href: RGR + "#page=" + rgrPage(m.id), target: "_blank", rel: "noopener" }, "See the official picture (rulebook p. " + rgrPage(m.id) + ")"), " · ",
+          h("a", { href: VIDEO, target: "_blank", rel: "noopener" }, "missions video")) : null,
         m.rows(match, set))),
       h("div", { class: "rt-mission" },
         h("div", { class: "rt-mhead" }, h("b", {}, "Gracious Professionalism® at the table"), h("span", { class: "rt-pts" }, match.gp + " (Core Values)")),
@@ -336,7 +342,8 @@
           h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].paths = []; savePlan(); drawField(); } }, "Clear run"),
           h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture"))),
       h("canvas", { id: "rt-field", class: "rt-canvas", width: 1200, height: 600, "aria-label": "Field sketch. Drag to draw the robot's path." }),
-      h("p", { class: "rt-muted rt-small" }, "Simplified map: mission numbers are approximate spots, white squares are the model docks for M13–M15, red and blue corners are the two home areas."));
+      h("p", { class: "rt-muted rt-small" }, "Simplified map: mission numbers are approximate spots, white squares are the model docks for M13–M15, red and blue corners are the two home areas. ",
+        h("a", { href: RGR + "#page=8", target: "_blank", rel: "noopener" }, "Official field map (rulebook p. 8)")));
 
     const side = h("div", { class: "rt-side" },
       h("div", { class: "rt-card", id: "rt-plan-totals" }),
