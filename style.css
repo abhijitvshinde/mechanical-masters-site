@@ -257,7 +257,7 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
 @media (max-width:700px){.crew{grid-template-columns:1fr}}
 
 /* embedded apps */
-.embed-section{padding-top:24px}
+.embed-section{padding-top:24px;max-width:none;padding-inline:16px}
 .embed{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .embed-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
