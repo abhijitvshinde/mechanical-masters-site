@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /apps/
+Disallow: /api/
+
+Sitemap: https://www.mechanicalmasters67741.com/sitemap.xml
