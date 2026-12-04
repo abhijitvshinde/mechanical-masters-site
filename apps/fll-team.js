@@ -719,19 +719,24 @@
 
   // Coach: the parent email list used for session emails.
   function parentEmailsBox() {
+    const parents = state.data.parentEmails || [];
     const list = state.data.notifyEmails || [];
-    const box = h("textarea", { rows: "4", style: "width:100%", placeholder: "One email per line (or separated by commas)" });
+    const total = new Set(parents.concat(list).map((e) => e.toLowerCase())).size;
+    const box = h("textarea", { rows: "3", style: "width:100%", placeholder: "Optional: extra emails, one per line (e.g. your own, to get a copy)" });
     box.value = list.join("\n");
-    return h("details", { class: "team-emails", open: !list.length },
-      h("summary", {}, icon("fa-envelope"), " Parent emails (", String(list.length), ")",
+    return h("details", { class: "team-emails", open: !total },
+      h("summary", {}, icon("fa-envelope"), " Parent emails (", String(total), ")",
         state.data.canEmail ? "" : " · email sending not set up yet"),
-      h("p", { class: "fll-muted small" }, "Parents on this list get an email when a session is added, confirmed or cancelled " +
-        "(untick \"Email parents\" to skip one). Only the coach sees this list; emails go out as BCC so parents don't see each other's addresses."),
+      h("p", { class: "fll-muted small" }, "Everyone below gets an email when a session is added, confirmed or cancelled " +
+        "(untick \"Email parents\" to skip one). Only the coach sees these; emails go out as BCC so parents don't see each other's addresses."),
+      h("p", { class: "small" }, h("b", {}, "Parents (always emailed): "),
+        parents.length ? parents.join(", ") : "none set"),
+      h("label", { class: "fll-muted small", style: "display:block" }, "Extra emails"),
       box,
       h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => act("team_emails",
         { emails: box.value.split(/[\s,;]+/).filter(Boolean) },
-        (r) => { state.data.notifyEmails = r.emails; state.msg = "Saved " + r.emails.length + " parent emails."; }) },
-        icon("fa-floppy-disk"), " Save emails"),
+        (r) => { state.data.notifyEmails = r.emails; state.msg = "Saved " + r.emails.length + " extra email" + (r.emails.length === 1 ? "" : "s") + ". Parents are always included."; }) },
+        icon("fa-floppy-disk"), " Save extra emails"),
       state.data.canEmail ? testEmailForm() : null);
   }
 
