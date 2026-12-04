@@ -731,7 +731,22 @@
       h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => act("team_emails",
         { emails: box.value.split(/[\s,;]+/).filter(Boolean) },
         (r) => { state.data.notifyEmails = r.emails; state.msg = "Saved " + r.emails.length + " parent emails."; }) },
-        icon("fa-floppy-disk"), " Save emails"));
+        icon("fa-floppy-disk"), " Save emails"),
+      state.data.canEmail ? testEmailForm() : null);
+  }
+
+  // Coach: send a sample session email to one address (does not go to parents).
+  function testEmailForm() {
+    const to = h("input", { type: "email", maxlength: "254", placeholder: "you@example.com" });
+    return h("form", { class: "team-form", style: "margin-top:10px", onsubmit: (e) => {
+      e.preventDefault();
+      act("team_email_test", { to: to.value }, (r) => {
+        const n = r.notified || {};
+        state.msg = n.error ? "Test failed: " + n.error : "Test email sent to " + to.value + ". Check the inbox (and spam).";
+      });
+    } },
+      h("label", { class: "fll-muted small" }, "Send a test email to (only this address, not parents)", to),
+      h("button", { class: "fll-tool-btn", type: "submit" }, icon("fa-paper-plane"), " Send test"));
   }
 
   function cellFor(avail, away, date, parents) {
