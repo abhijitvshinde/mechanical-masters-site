@@ -382,7 +382,7 @@
     const kids = [channelHeader(c)];
     if (state.adminOpen && state.me.role === "coach") kids.push(adminPanel());
     if (state.showPins) kids.push(pinsPanel());
-    kids.push(list, composer("main", c));
+    kids.push(list, composerFor("main", c));
     main.replaceChildren(...kids);
     if (scrollBottom) list.scrollTop = list.scrollHeight;
   }
@@ -418,7 +418,7 @@
         h("div", { class: "chat-head-title" }, h("strong", {}, "Thread"), h("span", { class: "chat-topic" }, "#" + c.name)),
         h("button", { class: "chat-icon-btn", type: "button", title: "Close thread", onclick: () => { state.thread = null; renderThread(); } }, icon("fa-xmark"))),
       list,
-      t.root.deleted ? null : composer("thread", c));
+      t.root.deleted ? null : composerFor("thread", c));
     if (scroll) list.scrollTop = list.scrollHeight;
   }
 
@@ -523,20 +523,45 @@
   }
 
   function pollEl(m) {
-    const total = m.poll.options.reduce((n, o) => n + o.votes.length, 0);
-    return h("div", { class: "chat-poll" },
-      h("div", { class: "chat-poll-q" }, icon("fa-square-poll-horizontal"), " ", m.poll.q),
-      m.poll.options.map((o, k) => {
+    const p = m.poll, sess = p.session, done = p.decided;
+    const total = p.options.reduce((n, o) => n + o.votes.length, 0);
+    const top = Math.max(0, ...p.options.map((o) => o.votes.length));
+    const canDecide = sess && !done && state.me.canPlan;
+    const confirm1 = async (k) => {
+      const o = p.options[k];
+      const what = sess.title || TYPES[sess.type] || "the session";
+      if (!window.confirm("Confirm " + what + " on " + o.t + "?\n\nThis adds it to Team Corner as Confirmed and emails all parents.")) return;
+      const r = await edit(m.id, { op: "decide", option: k });
+      if (r && r.message.poll.decided) {
+        const d = r.message.poll.decided;
+        flash(d.emailError ? "Confirmed and added to Team Corner, but the email didn't go out: " + d.emailError
+          : "Confirmed! Added to Team Corner and emailed " + d.emailed + " parent" + (d.emailed === 1 ? "" : "s") + ".");
+      }
+    };
+    return h("div", { class: "chat-poll" + (sess ? " session" : "") },
+      sess ? h("div", { class: "chat-poll-tag" }, icon("fa-calendar-plus"), " Session poll \u00b7 ", sess.title || TYPES[sess.type] || "Team session",
+        sess.place ? " \u00b7 " + sess.place : "") : null,
+      h("div", { class: "chat-poll-q" }, icon(sess ? "fa-calendar-days" : "fa-square-poll-horizontal"), " ", p.q),
+      sess && sess.note ? h("div", { class: "fll-muted small" }, sess.note) : null,
+      p.options.map((o, k) => {
         const pct = total ? Math.round((o.votes.length / total) * 100) : 0;
         const mineVote = o.votes.includes(state.me.u);
-        return h("button", { class: "chat-poll-opt" + (mineVote ? " mine" : ""), type: "button",
+        const won = done && done.option === k;
+        const opt = h("button", { class: "chat-poll-opt" + (mineVote ? " mine" : "") + (won ? " won" : ""), type: "button", disabled: !!done,
           title: o.votes.length ? o.votes.map(nameOf).join(", ") : "No votes yet",
           onclick: () => edit(m.id, { op: "vote", option: k }) },
           h("span", { class: "chat-poll-bar", style: "width:" + pct + "%" }),
-          h("span", { class: "chat-poll-t" }, mineVote ? icon("fa-circle-check") : icon("fa-circle"), " ", o.t),
-          h("span", { class: "chat-poll-n" }, o.votes.length + " · " + pct + "%"));
+          h("span", { class: "chat-poll-t" }, won ? icon("fa-calendar-check") : mineVote ? icon("fa-circle-check") : icon("fa-circle"), " ", o.t),
+          h("span", { class: "chat-poll-n" }, o.votes.length + " \u00b7 " + pct + "%"));
+        if (!canDecide) return opt;
+        return h("div", { class: "chat-poll-row" }, opt,
+          h("button", { class: "chat-decide" + (o.votes.length === top && top > 0 ? " lead" : ""), type: "button",
+            title: "Confirm this date and email parents", onclick: () => confirm1(k) }, icon("fa-paper-plane"), " Confirm & email parents"));
       }),
-      h("div", { class: "fll-muted small" }, total + (total === 1 ? " vote" : " votes") + " · tap a choice to vote, tap again to take it back"));
+      done ? h("div", { class: "chat-poll-done" }, icon("fa-circle-check"), " Confirmed by ", done.by, ": ", p.options[done.option].t,
+        " \u00b7 added to Team Corner", done.emailed ? " \u00b7 emailed " + done.emailed + " parents" : done.emailError ? " \u00b7 email not sent" : "")
+        : h("div", { class: "fll-muted small" }, total + (total === 1 ? " vote" : " votes") + " \u00b7 tap a choice to vote, tap again to take it back" +
+          (sess && !state.me.canPlan ? " \u00b7 the coach or a captain confirms the final date" : "")));
   }
 
   /* ---------- emoji picker ---------- */
@@ -557,6 +582,17 @@
   /* ---------- composer (channel or thread) ---------- */
 
   const drafts = { main: {}, thread: {} };
+
+  // Keep one composer per channel / thread so live redraws don't wipe a half-filled poll form.
+  const composers = {};
+  function composerFor(where, c) {
+    const key = where + ":" + (where === "main" ? c.id : state.thread.root.id);
+    if (!composers[key]) composers[key] = composer(where, c);
+    return composers[key];
+  }
+
+  const TYPES = { meeting: "Team meeting", zoo: "Zoo visit", fundraiser: "Fundraiser", team_visit: "Visit another team",
+    outreach: "Outreach", competition: "Competition", other: "Other activity" };
 
   function composer(where, c) {
     const kidReadonly = c.readonly && state.me.role === "kid" && where === "main";
@@ -665,25 +701,60 @@
 
     function openPollForm() {
       if (!pollBox.hidden) { pollBox.hidden = true; return; }
-      const q = h("input", { type: "text", maxlength: "200", placeholder: "Question, e.g. Which attachment should we build first?" });
+      drawPollForm(state.me.canPlan ? "session" : "plain");
+      pollBox.hidden = false;
+    }
+
+    function drawPollForm(mode) {
+      const session = mode === "session";
+      const q = h("input", { type: "text", maxlength: "200", placeholder: session ? "Question (optional), e.g. When should we meet next week?" :
+        "Question, e.g. Which attachment should we build first?" });
       const opts = h("div", { class: "chat-poll-opts" });
-      const addOpt = (v) => {
+      const addOpt = () => {
         if (opts.children.length >= 6) return;
-        opts.append(h("input", { type: "text", maxlength: "80", placeholder: "Choice " + (opts.children.length + 1), value: v || "" }));
+        if (session) {
+          opts.append(h("div", { class: "chat-slot" },
+            h("input", { type: "date", "aria-label": "Date" }),
+            h("input", { type: "time", value: "16:00", "aria-label": "Start" }),
+            h("span", {}, "to"),
+            h("input", { type: "time", value: "18:00", "aria-label": "End" }),
+            h("button", { class: "chat-icon-btn", type: "button", title: "Remove", onclick: (e) => { if (opts.children.length > 2) e.currentTarget.parentNode.remove(); } }, icon("fa-xmark"))));
+        } else {
+          opts.append(h("input", { type: "text", maxlength: "80", placeholder: "Choice " + (opts.children.length + 1) }));
+        }
       };
       addOpt(); addOpt();
+      const type = h("select", {}, Object.entries(TYPES).map(([id, label]) => h("option", { value: id }, label)));
+      const title = h("input", { type: "text", maxlength: "60", placeholder: "Title (optional), e.g. Robot run practice" });
+      const place = h("input", { type: "text", maxlength: "60", placeholder: "Place, e.g. Coach's home" });
+      const note = h("input", { type: "text", maxlength: "120", placeholder: "Note (optional)" });
+      const tabs = state.me.canPlan ? h("div", { class: "chat-poll-tabs" },
+        h("button", { type: "button", class: session ? "on" : "", onclick: () => drawPollForm("session") }, icon("fa-calendar-plus"), " Pick a session date"),
+        h("button", { type: "button", class: session ? "" : "on", onclick: () => drawPollForm("plain") }, icon("fa-square-poll-horizontal"), " Regular poll")) : null;
       pollBox.replaceChildren(
-        h("strong", {}, icon("fa-square-poll-horizontal"), " New poll"), q, opts,
+        tabs || h("strong", {}, icon("fa-square-poll-horizontal"), " New poll"),
+        session ? h("p", { class: "fll-muted small" }, "The team votes on the dates. When it's decided, press \u201cConfirm & email parents\u201d on the winner: " +
+          "it's added to Team Corner as Confirmed and every parent gets an email.") : null,
+        session ? h("div", { class: "chat-session-fields" }, type, title, place, note) : null,
+        q, opts,
         h("div", { class: "chat-edit-btns" },
-          h("button", { class: "fll-tool-btn", type: "button", onclick: () => addOpt() }, icon("fa-plus"), " Choice"),
+          h("button", { class: "fll-tool-btn", type: "button", onclick: addOpt }, icon("fa-plus"), session ? " Date" : " Choice"),
           h("button", { class: "fll-tool-btn", type: "button", onclick: () => { pollBox.hidden = true; } }, "Cancel"),
           h("button", { class: "btn primary fll-small-btn", type: "button", onclick: async () => {
-            const options = [...opts.querySelectorAll("input")].map((i) => i.value.trim()).filter(Boolean);
-            const r = await act("chat_post", { ch: c.id, text: "", poll: { q: q.value, options } });
+            let poll;
+            if (session) {
+              const options = [...opts.querySelectorAll(".chat-slot")].map((row) => {
+                const [d, s1, s2] = row.querySelectorAll("input");
+                return { date: d.value, start: s1.value, end: s2.value };
+              }).filter((o) => o.date);
+              poll = { q: q.value, options, session: { type: type.value, title: title.value, place: place.value, note: note.value } };
+            } else {
+              poll = { q: q.value, options: [...opts.querySelectorAll("input")].map((i) => i.value.trim()).filter(Boolean) };
+            }
+            const r = await act("chat_post", { ch: c.id, text: "", poll });
             if (r) { pollBox.hidden = true; await loadChannel(true); }
           } }, "Post poll")));
-      pollBox.hidden = false;
-      q.focus();
+      (session ? title : q).focus();
     }
 
     return h("div", { class: "chat-compose" },

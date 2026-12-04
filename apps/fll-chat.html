@@ -24,6 +24,27 @@
     .chat-admin .team-form{ display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:8px 0 12px; }
     .chat-admin .team-form label{ display:grid; gap:4px; font-size:13px; font-weight:700; color:var(--muted); flex:1 1 180px; }
     .chat-admin .team-form label.chat-check{ flex:0 0 auto; }
+    .chat-poll.session{ border-color:rgba(163,230,53,0.35); max-width:560px; }
+    .chat-poll-tag{ font-size:12px; font-weight:800; color:var(--fll-green); text-transform:uppercase; letter-spacing:.4px; }
+    .chat-poll-row{ display:flex; gap:6px; align-items:stretch; }
+    .chat-poll-row .chat-poll-opt{ flex:1; min-width:0; }
+    .chat-poll-opt:disabled{ cursor:default; opacity:.75; }
+    .chat-poll-opt.won{ opacity:1; border-color:var(--fll-green); background:rgba(163,230,53,0.12); }
+    .chat-decide{ border:1px solid var(--line); background:rgba(255,255,255,0.04); color:var(--muted); border-radius:9px; padding:6px 10px;
+      font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .chat-decide:hover, .chat-decide.lead{ background:var(--fll-green); border-color:var(--fll-green); color:#020617; }
+    .chat-poll-done{ color:var(--fll-green); font-weight:700; font-size:14px; }
+    .chat-poll-tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+    .chat-poll-tabs button{ border:1px solid var(--line); background:none; color:var(--muted); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+    .chat-poll-tabs button.on{ background:rgba(163,230,53,0.16); color:var(--fll-green); border-color:var(--fll-green); }
+    .chat-session-fields{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:6px; }
+    .chat-slot{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+    .chat-slot span{ color:var(--muted); font-size:13px; }
+    .chat-poll-form input, .chat-poll-form select{ padding:9px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14);
+      background:rgba(2,6,23,0.6); color:var(--text); font:inherit; font-size:14px; color-scheme:dark; }
+    .chat-slot input[type="date"]{ flex:1 1 150px; }
+    .chat-slot input[type="time"]{ flex:0 1 120px; }
+    @media (max-width: 600px){ .chat-poll-row{ flex-direction:column; } }
     .chat-page .page-title{ margin-bottom:14px; }
     .chat-app{ display:grid; grid-template-columns:250px minmax(0,1fr); height:calc(100vh - 230px); min-height:520px;
       border:1px solid var(--line); border-radius:18px; overflow:hidden; background:rgba(2,6,23,0.55); position:relative; }
@@ -183,6 +204,6 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-chat.js?v=20261204c"></script>
+  <script src="fll-chat.js?v=20261204d"></script>
 </body>
 </html>
