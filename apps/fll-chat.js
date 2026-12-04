@@ -398,6 +398,7 @@
     const kids = [channelHeader(c)];
     if (state.adminOpen && state.me.role === "coach") kids.push(adminPanel());
     if (state.notifyOpen) kids.push(notifyPanel());
+    else if (state.pushBanner) kids.push(pushBanner());
     if (state.groupForm) kids.push(groupForm());
     if (state.showPins) kids.push(pinsPanel());
     kids.push(list, composerFor("main", c));
@@ -951,6 +952,43 @@
     renderMain(false);
   }
 
+  // First visit on a device: offer notifications with one tap (browsers need that tap).
+  const BANNER_KEY = () => "fllChatPushAsk:" + (state.me ? state.me.u : "");
+  function pushBanner() {
+    const later = () => { state.pushBanner = false; store(BANNER_KEY(), Date.now()); renderMain(false); };
+    const ios = isIOS() && !isStandalone();
+    return h("div", { class: "chat-banner" }, icon("fa-bell"),
+      h("span", {}, ios ? "Want notifications on this iPhone/iPad? Tap Share → “Add to Home Screen”, then open Team Chat from the new icon."
+        : "Get a notification when someone posts, even when the chat is closed?"),
+      ios ? null : h("button", { class: "btn primary fll-small-btn", type: "button", onclick: async () => { state.pushBanner = false; await turnOnPush(); } }, "Turn on"),
+      h("button", { class: "fll-tool-btn", type: "button", onclick: later }, ios ? "OK" : "Not now"));
+  }
+
+  // Called once after login: switch on silently where the browser already allows it,
+  // otherwise show the one-tap banner (again after a week if they said "Not now").
+  async function autoPush() {
+    if (inFrame() || !pushSupported() && !isIOS()) return;
+    await loadPush();
+    if (!pushInfo.key || pushInfo.mode === "off") return;
+    if (pushSupported() && Notification.permission === "granted") {
+      try {
+        const reg = await swReg();
+        if (!reg) return;
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushInfo.key) });
+        const r = await api("chat_push", { method: "POST", body: { op: "subscribe", sub: sub.toJSON() } });
+        pushInfo.sub = sub; pushInfo.devices = r.devices;
+      } catch (e) { /* stay quiet; the bell panel still works */ }
+      return;
+    }
+    if (pushSupported() && Notification.permission === "denied") return;
+    const asked = store(BANNER_KEY());
+    if (asked && Date.now() - asked < 7 * 864e5) return;
+    state.pushBanner = true;
+    renderMain(false);
+  }
+
   function notifyPanel() {
     if (!pushInfo.loaded) { loadPush().then(() => renderMain(false)); }
     const close = () => { state.notifyOpen = false; renderMain(false); };
@@ -1073,6 +1111,7 @@
     if (c) { await loadChannel(true); state.revs[c.id] = c.rev; markSeen(c); renderSidebar(); updateTitle(); }
     if (new URL(location.href).searchParams.get("ch")) await openFromUrl(location.href);
     startPolling();
+    autoPush();
   }
 
   (async function init() {
