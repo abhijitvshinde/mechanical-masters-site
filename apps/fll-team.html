@@ -18,6 +18,8 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <style>
     .team-page{ padding-top:150px; }
+    .team-page input[type="email"]{ min-width:240px; padding:11px 13px; border-radius:12px; border:1px solid rgba(255,255,255,0.14);
+      background:rgba(2,6,23,0.6); color:var(--text); font:inherit; font-size:15px; }
     .team-page input[type="date"], .team-page input[type="time"], .team-page input[type="number"]{
       padding:11px 13px; border-radius:12px; border:1px solid rgba(255,255,255,0.14);
       background:rgba(2,6,23,0.6); color:var(--text); font:inherit; font-size:15px; color-scheme:dark;
@@ -115,6 +117,12 @@
     .who-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
     .who-row .who-role{ font-weight:800; min-width:80px; }
     .who-row input[type="text"]{ flex:1 1 160px; width:auto; }
+    .team-nudge{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 14px; border-radius:12px; margin-bottom:12px;
+      background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.3); font-size:14px; }
+    .team-nudge > i{ color:var(--fll-green); }
+    .team-nudge > span{ flex:1 1 220px; }
+    .team-ok{ color:var(--fll-green); font-weight:700; }
+    .team-sub{ margin:14px 0 6px; font-size:15px; }
     .team-email-kids{ display:grid; gap:6px; margin:4px 0 12px; }
     .team-email-kid{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:14px; }
     .team-email-kid span{ flex:1 1 220px; overflow-wrap:anywhere; }
@@ -144,6 +152,6 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-team.js?v=20261204g"></script>
+  <script src="fll-team.js?v=20261204h"></script>
 </body>
 </html>

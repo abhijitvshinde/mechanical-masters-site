@@ -363,6 +363,11 @@
               (r) => { mine.avail = r.avail; })
           }, a.label)))));
     }
+    if (!isSelf() && !(state.data.emailChoices || []).some((e) => e.mine)) {
+      card.prepend(h("div", { class: "team-nudge" }, icon("fa-envelope"),
+        h("span", {}, "Get team reminders by email, with what ", state.user.name, " still needs to answer."),
+        h("button", { class: "fll-tool-btn", type: "button", onclick: () => { state.tab = "email"; state.msg = ""; render(); } }, "Set my email")));
+    }
     return card;
   }
 
@@ -738,7 +743,13 @@
           (r) => { state.data.emailKids = r.map; state.msg = "Saved."; }) },
           h("option", { value: "" }, "— child —"),
           (state.data.kids || []).map((k) => h("option", { value: k.username, selected: map[e.toLowerCase()] === k.username }, k.name)));
-        return h("div", { class: "team-email-kid" }, h("span", {}, e), sel);
+        const added = (state.data.parentAdded || []).some((x) => x.toLowerCase() === e.toLowerCase());
+        return h("div", { class: "team-email-kid" }, h("span", {}, e, added ? h("small", { class: "fll-muted" }, " (added by a family)") : null), sel,
+          added ? h("button", { class: "fll-tool-btn", type: "button", title: "Remove from the list", onclick: () => {
+            if (confirm("Remove " + e + " from the parent list?")) act("team_parent_email_remove", { email: e }, (r) => {
+              state.data.parentEmails = r.parentEmails; state.data.parentAdded = r.parentAdded; state.data.emailKids = r.emailKids; state.msg = "Removed.";
+            });
+          } }, icon("fa-xmark")) : null);
       })) : h("p", { class: "small" }, "none set"),
       h("label", { class: "fll-muted small", style: "display:block" }, "Extra emails"),
       box,
@@ -747,6 +758,43 @@
         (r) => { state.data.notifyEmails = r.emails; state.msg = "Saved " + r.emails.length + " extra email" + (r.emails.length === 1 ? "" : "s") + ". Parents are always included."; }) },
         icon("fa-floppy-disk"), " Save extra emails"),
       state.data.canEmail ? testEmailForm() : null);
+  }
+
+  // Parent: pick your email from the team list (partly hidden) or add a new one.
+  function viewParentEmail() {
+    const list = state.data.emailChoices || [];
+    const mine = list.filter((e) => e.mine);
+    const card = h("div", { class: "fll-card" },
+      h("h3", {}, icon("fa-envelope"), " Email updates for ", state.user.name, "'s family"),
+      h("p", { class: "fll-muted" }, "The team emails parents about new and confirmed sessions, plus a reminder with open volunteer spots. " +
+        "Pick your email so the reminder also tells you which dates ", state.user.name, " still needs to answer. " +
+        "Addresses are partly hidden so families don't see each other's emails."));
+    if (isSelf()) {
+      card.append(h("p", {}, icon("fa-circle-info"), " Ask a parent to do this: tap “change” at the top and pick Mother or Father."));
+      return card;
+    }
+    card.append(h("p", { class: mine.length ? "team-ok" : "fll-muted" }, mine.length
+      ? [icon("fa-circle-check"), " Linked to ", state.user.name, ": ", mine.map((e) => e.masked).join(", ")]
+      : "No email linked to " + state.user.name + " yet."));
+    const set = (r) => { state.data.emailChoices = r.emailChoices; };
+    card.append(h("h4", { class: "team-sub" }, "Is your email on the list?"),
+      h("div", { class: "team-email-kids" }, list.map((e) => h("div", { class: "team-email-kid" },
+        h("span", {}, e.masked),
+        e.mine ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => act("team_my_email", { op: "unpick", id: e.id, parent: state.parent },
+          (r) => { set(r); state.msg = "Unlinked."; }) }, icon("fa-circle-check"), " Mine · undo")
+          : e.taken ? h("span", { class: "fll-muted small" }, "another family")
+          : h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => act("team_my_email", { op: "pick", id: e.id, parent: state.parent },
+            (r) => { set(r); state.msg = "Thanks! That email will get " + state.user.name + "'s reminders."; }) }, "This is mine")))));
+    const input = h("input", { type: "email", maxlength: "254", placeholder: "you@example.com", autocomplete: "email" });
+    card.append(h("h4", { class: "team-sub" }, "Not on the list? Add your email"),
+      h("form", { class: "team-form", onsubmit: (ev) => {
+        ev.preventDefault();
+        act("team_my_email", { op: "add", email: input.value, parent: state.parent },
+          (r) => { set(r); state.msg = "Added! You'll get the team emails and " + state.user.name + "'s reminders."; });
+      } }, h("label", {}, "Your email", input),
+        h("button", { class: "btn primary fll-small-btn", type: "submit" }, icon("fa-plus"), " Add my email")),
+      h("p", { class: "fll-muted small" }, "Added emails stay on the team's parent list. Ask the coach if you want to be removed."));
+    return card;
   }
 
   // Coach "Reminders" tab: parent email list (with each parent's child) and the reminder email.
@@ -1130,9 +1178,10 @@
     } else {
       const captain = !!state.data.captain;
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
-        ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"]]
+        ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"], ["email", "Email updates", "fa-envelope"]]
         .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"]] : [])));
-      const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()) };
+      const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()),
+        email: viewParentEmail };
       if (captain) views.plan = () => viewCoachPlan(true);
       root.append((views[state.tab] || viewParentMeetings)());
     }
