@@ -677,7 +677,7 @@
       h("p", { class: "fll-muted" }, "Add team meetings or activities (zoo visit, fundraiser, visiting another team…). Add them as Proposed so families can answer, check the Availability tab, then switch the best ones to Confirmed. Parents can only volunteer for confirmed ones. Use Edit to change the date, time, place or anything else — answers and sign-ups are kept."),
       eventForm(null, (vals) => act("team_meeting", { op: "add", ...vals }, setMeetings)),
       pastToggle());
-    if (!captain) { card.children[1].after(parentEmailsBox()); card.children[2].after(reminderBox()); }
+
     const list = visibleMeetings(true).filter((m) => !captain || m.by === state.user.username);
     if (!list.length) card.append(h("p", { class: "fll-muted" }, captain ? "You haven't added any sessions yet." : "Nothing planned yet."));
     for (const m of list) {
@@ -749,6 +749,18 @@
       state.data.canEmail ? testEmailForm() : null);
   }
 
+  // Coach "Reminders" tab: parent email list (with each parent's child) and the reminder email.
+  function viewCoachReminders() {
+    state.emailsOpen = state.emailsOpen === undefined ? true : state.emailsOpen;
+    state.reminderOpen = state.reminderOpen === undefined ? true : state.reminderOpen;
+    return h("div", { class: "fll-card" },
+      h("h3", {}, icon("fa-bell"), " Reminders to parents"),
+      h("p", { class: "fll-muted" }, "Send families one email with the coming sessions, who is volunteering and which spots are still open, " +
+        "and ask each family to answer for their child and add vacation dates. Session emails (added / confirmed / cancelled) go to the same parents."),
+      reminderBox(),
+      parentEmailsBox());
+  }
+
   // Coach: reminder email to parents (upcoming sessions, open volunteer spots, per family answers).
   const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   function reminderBox() {
@@ -772,7 +784,7 @@
       h("summary", {}, icon("fa-bell"), " Reminder email to parents",
         r.lastSent ? " · last sent " + new Date(r.lastSent * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : ""),
       h("p", { class: "fll-muted small" }, "One email with the sessions for the next 3 weeks: who is bringing snacks and who will be there, which volunteer spots are still open, " +
-        "links to sign up and to add the team calendar. Parents with a child picked above also get “Can <child> come?” with any dates not answered yet, and their vacation dates."),
+        "links to sign up and to add the team calendar. Parents with a child picked under “Parent emails” below also get “Can <child> come?” with any dates not answered yet, and their vacation dates."),
       h("div", { class: "team-form" },
         h("label", {}, "Preview", kidSel),
         h("button", { class: "fll-tool-btn", type: "button", onclick: showPreview }, icon("fa-eye"), " Preview"),
@@ -1106,9 +1118,9 @@
     if (state.user.role === "coach") {
       root.append(tabs([["calendar", "Calendar", "fa-calendar-days"], ["plan", "Plan meetings", "fa-calendar-plus"],
         ["grid", "Availability", "fa-table-cells"], ["away", "Time away", "fa-plane"], ["mentors", "Mentors", "fa-user-tie"],
-        ["hours", "Mentor hours", "fa-clock"], ["volunteers", "Volunteers", "fa-handshake-angle"]]));
+        ["hours", "Mentor hours", "fa-clock"], ["volunteers", "Volunteers", "fa-handshake-angle"], ["reminders", "Reminders", "fa-bell"]]));
       const views = { calendar: () => viewCalendar(), plan: viewCoachPlan, grid: viewCoachGrid, away: viewCoachAway, mentors: viewCoachMentors,
-        hours: viewHours, volunteers: () => viewVolunteers(false) };
+        hours: viewHours, volunteers: () => viewVolunteers(false), reminders: viewCoachReminders };
       root.append((views[state.tab] || viewCoachPlan)());
     } else if (state.user.role === "mentor") {
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
