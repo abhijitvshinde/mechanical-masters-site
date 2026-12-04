@@ -677,7 +677,7 @@
       h("p", { class: "fll-muted" }, "Add team meetings or activities (zoo visit, fundraiser, visiting another team…). Add them as Proposed so families can answer, check the Availability tab, then switch the best ones to Confirmed. Parents can only volunteer for confirmed ones. Use Edit to change the date, time, place or anything else — answers and sign-ups are kept."),
       eventForm(null, (vals) => act("team_meeting", { op: "add", ...vals }, setMeetings)),
       pastToggle());
-    if (!captain) card.children[1].after(parentEmailsBox());
+    if (!captain) { card.children[1].after(parentEmailsBox()); card.children[2].after(reminderBox()); }
     const list = visibleMeetings(true).filter((m) => !captain || m.by === state.user.username);
     if (!list.length) card.append(h("p", { class: "fll-muted" }, captain ? "You haven't added any sessions yet." : "Nothing planned yet."));
     for (const m of list) {
@@ -724,13 +724,22 @@
     const total = new Set(parents.concat(list).map((e) => e.toLowerCase())).size;
     const box = h("textarea", { rows: "3", style: "width:100%", placeholder: "Optional: extra emails, one per line (e.g. your own, to get a copy)" });
     box.value = list.join("\n");
-    return h("details", { class: "team-emails", open: !total },
+    return h("details", { class: "team-emails", open: state.emailsOpen === undefined ? !total : state.emailsOpen,
+      ontoggle: (e) => { state.emailsOpen = e.target.open; } },
       h("summary", {}, icon("fa-envelope"), " Parent emails (", String(total), ")",
         state.data.canEmail ? "" : " · email sending not set up yet"),
       h("p", { class: "fll-muted small" }, "Everyone below gets an email when a session is added, confirmed or cancelled " +
         "(untick \"Email parents\" to skip one). Only the coach sees these; emails go out as BCC so parents don't see each other's addresses."),
-      h("p", { class: "small" }, h("b", {}, "Parents (always emailed): "),
-        parents.length ? parents.join(", ") : "none set"),
+      h("p", { class: "small", style: "margin-bottom:4px" }, h("b", {}, "Parents (always emailed)"),
+        h("span", { class: "fll-muted" }, " · pick each parent's child so their reminder can ask about their own child")),
+      parents.length ? h("div", { class: "team-email-kids" }, parents.map((e) => {
+        const map = state.data.emailKids || {};
+        const sel = h("select", { onchange: (ev) => act("team_email_kids", { map: { [e]: ev.target.value } },
+          (r) => { state.data.emailKids = r.map; state.msg = "Saved."; }) },
+          h("option", { value: "" }, "— child —"),
+          (state.data.kids || []).map((k) => h("option", { value: k.username, selected: map[e.toLowerCase()] === k.username }, k.name)));
+        return h("div", { class: "team-email-kid" }, h("span", {}, e), sel);
+      })) : h("p", { class: "small" }, "none set"),
       h("label", { class: "fll-muted small", style: "display:block" }, "Extra emails"),
       box,
       h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => act("team_emails",
@@ -738,6 +747,45 @@
         (r) => { state.data.notifyEmails = r.emails; state.msg = "Saved " + r.emails.length + " extra email" + (r.emails.length === 1 ? "" : "s") + ". Parents are always included."; }) },
         icon("fa-floppy-disk"), " Save extra emails"),
       state.data.canEmail ? testEmailForm() : null);
+  }
+
+  // Coach: reminder email to parents (upcoming sessions, open volunteer spots, per family answers).
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  function reminderBox() {
+    const r = state.data.reminder || { weekday: -1 };
+    const pv = state.reminderPreview;
+    const preview = h("div", { class: "team-preview", hidden: !pv });
+    if (pv) {
+      const frame = h("iframe", { class: "team-preview-frame", title: "Email preview", sandbox: "" });
+      frame.srcdoc = pv.html;
+      preview.append(h("p", { class: "small" }, h("b", {}, "Subject: "), pv.subject),
+        h("p", { class: "fll-muted small" }, "Goes to " + pv.recipients + " addresses: " + pv.personal + " get a personal version, the rest the general one."), frame);
+    }
+    const kidSel = h("select", { onchange: () => { state.reminderKid = kidSel.value; } }, h("option", { value: "" }, "General version (parents without a child picked)"),
+      (state.data.kids || []).map((k) => h("option", { value: k.username, selected: state.reminderKid === k.username }, "Personal version for " + k.name + "'s family")));
+    const showPreview = () => act("team_reminder", { op: "preview", kid: kidSel.value }, (res) => { state.reminderPreview = res; });
+    const day = h("select", { onchange: (e) => act("team_reminder", { op: "settings", weekday: e.target.value },
+      (res) => { state.data.reminder = res.state; state.msg = +res.state.weekday < 0 ? "Weekly reminder is off." : "Weekly reminder will go out every " + DAYS[res.state.weekday] + " around 5–6 PM."; }) },
+      h("option", { value: "-1", selected: +r.weekday < 0 }, "Off (send it yourself)"),
+      DAYS.map((d, i) => h("option", { value: String(i), selected: +r.weekday === i }, "Every " + d)));
+    return h("details", { class: "team-emails", open: !!state.reminderOpen, ontoggle: (e) => { state.reminderOpen = e.target.open; } },
+      h("summary", {}, icon("fa-bell"), " Reminder email to parents",
+        r.lastSent ? " · last sent " + new Date(r.lastSent * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : ""),
+      h("p", { class: "fll-muted small" }, "One email with the sessions for the next 3 weeks: who is bringing snacks and who will be there, which volunteer spots are still open, " +
+        "links to sign up and to add the team calendar. Parents with a child picked above also get “Can <child> come?” with any dates not answered yet, and their vacation dates."),
+      h("div", { class: "team-form" },
+        h("label", {}, "Preview", kidSel),
+        h("button", { class: "fll-tool-btn", type: "button", onclick: showPreview }, icon("fa-eye"), " Preview"),
+        h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => {
+          if (!confirm("Send the reminder email to all parents now?")) return;
+          act("team_reminder", { op: "send" }, (res) => {
+            state.data.reminder = res.state;
+            state.msg = res.result.error ? "Not sent: " + res.result.error : "Reminder sent to " + res.result.sent + " parents.";
+          });
+        } }, icon("fa-paper-plane"), " Send now"),
+        h("label", {}, "Send automatically", day)),
+      r.lastSent ? h("p", { class: "fll-muted small" }, "Last sent " + new Date(r.lastSent * 1000).toLocaleString() + " by " + (r.lastBy || "") + " to " + r.lastCount + " parents.") : null,
+      preview);
   }
 
   // Coach: send a sample session email to one address (does not go to parents).
