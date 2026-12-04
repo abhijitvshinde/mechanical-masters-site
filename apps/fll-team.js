@@ -322,7 +322,7 @@
       h("div", { class: "ev-name" + (m.type && m.type !== "meeting" ? " activity" : "") }, icon(typeOf(m).icon), " ", eventName(m)),
       h("div", { class: "when" }, niceDate(m.date), " ", h("span", { class: "badge " + m.status },
         m.status === "scheduled" ? "Confirmed" : m.status === "cancelled" ? "Cancelled" : "Proposed")),
-      h("div", { class: "where" }, [timeRange(m), m.place, m.note].filter(Boolean).join(" · ")));
+      h("div", { class: "where" }, [timeRange(m), m.place, m.note, m.byName ? "Added by " + m.byName : ""].filter(Boolean).join(" · ")));
   }
 
   /* ---------- parent (kid login) views ---------- */
@@ -656,15 +656,17 @@
       onCancel ? h("button", { class: "fll-tool-btn", type: "button", onclick: onCancel }, "Cancel") : null);
   }
 
-  function viewCoachPlan() {
+  // captain = true: Captain / Vice Captain view, which lists only the sessions they added.
+  function viewCoachPlan(captain) {
     const setMeetings = (r) => { state.data.meetings = r.meetings; };
     const card = h("div", { class: "fll-card" },
-      h("h3", {}, icon("fa-calendar-plus"), " Plan meetings & activities"),
+      h("h3", {}, icon("fa-calendar-plus"), captain ? " Plan sessions" : " Plan meetings & activities"),
+      captain ? h("p", { class: "fll-muted" }, "As captain you can add team sessions and activities. They start as Proposed so families can answer; switch one to Confirmed once it is definitely happening. You can edit or delete the sessions you added. Ask the coach to change any others.") :
       h("p", { class: "fll-muted" }, "Add team meetings or activities (zoo visit, fundraiser, visiting another team…). Add them as Proposed so families can answer, check the Availability tab, then switch the best ones to Confirmed. Parents can only volunteer for confirmed ones. Use Edit to change the date, time, place or anything else — answers and sign-ups are kept."),
       eventForm(null, (vals) => act("team_meeting", { op: "add", ...vals }, setMeetings)),
       pastToggle());
-    const list = visibleMeetings(true);
-    if (!list.length) card.append(h("p", { class: "fll-muted" }, "Nothing planned yet."));
+    const list = visibleMeetings(true).filter((m) => !captain || m.by === state.user.username);
+    if (!list.length) card.append(h("p", { class: "fll-muted" }, captain ? "You haven't added any sessions yet." : "Nothing planned yet."));
     for (const m of list) {
       const status = h("select", {
         onchange: (e) => act("team_meeting", { op: "update", id: m.id, status: e.target.value }, (r) => { state.data.meetings = r.meetings; })
@@ -1011,9 +1013,12 @@
       const views = { meetings: viewMentorMeetings, calendar: () => viewCalendar(), away: viewMentorAway, hours: viewHours };
       root.append((views[state.tab] || viewMentorMeetings)());
     } else {
+      const captain = !!state.data.captain;
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
-        ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"]]));
+        ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"]]
+        .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"]] : [])));
       const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()) };
+      if (captain) views.plan = () => viewCoachPlan(true);
       root.append((views[state.tab] || viewParentMeetings)());
     }
   }
