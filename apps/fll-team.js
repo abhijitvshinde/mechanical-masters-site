@@ -163,6 +163,14 @@
     render();
   }
 
+  // Message after a save that may have emailed parents.
+  function notifiedMsg(res) {
+    const n = res && res.notified;
+    if (!n) return;
+    state.msg = n.error ? "Saved, but " + n.error.charAt(0).toLowerCase() + n.error.slice(1)
+      : "Saved and emailed " + n.sent + " parent" + (n.sent === 1 ? "" : "s") + ".";
+  }
+
   async function reload() {
     try {
       state.data = await api("team");
@@ -641,35 +649,45 @@
     const end = h("input", { type: "time", value: v.end || "" });
     const place = h("input", { type: "text", maxlength: "60", placeholder: "e.g. Coach's home", value: v.place || "" });
     const note = h("input", { type: "text", maxlength: "120", placeholder: "e.g. Robot runs practice", value: v.note || "" });
+    const notify = !m && state.data.canEmail ? h("input", { type: "checkbox", checked: true }) : null;
     return h("form", {
       class: "team-form",
       onsubmit: (e) => {
         e.preventDefault();
         if (start.value && end.value && end.value <= start.value) { flash("The end time must be after the start time."); return; }
-        onSave({ type: type.value, title: title.value, date: date.value, start: start.value, end: end.value, place: place.value, note: note.value });
+        const vals = { type: type.value, title: title.value, date: date.value, start: start.value, end: end.value, place: place.value, note: note.value };
+        if (notify) vals.notify = notify.checked;
+        onSave(vals);
       }
     },
       h("label", {}, "What", type), h("label", {}, "Title", title),
       h("label", {}, "Date", date), h("label", {}, "Start", start), h("label", {}, "End", end),
       h("label", {}, "Place", place), h("label", {}, "Note", note),
+      notify ? h("label", { class: "fll-muted small" }, notify, " Email parents") : null,
       h("button", { class: "btn primary fll-small-btn", type: "submit" }, icon(m ? "fa-floppy-disk" : "fa-plus"), m ? " Save changes" : " Add date"),
       onCancel ? h("button", { class: "fll-tool-btn", type: "button", onclick: onCancel }, "Cancel") : null);
   }
 
   // captain = true: Captain / Vice Captain view, which lists only the sessions they added.
   function viewCoachPlan(captain) {
-    const setMeetings = (r) => { state.data.meetings = r.meetings; };
+    const setMeetings = (r) => { state.data.meetings = r.meetings; notifiedMsg(r); };
     const card = h("div", { class: "fll-card" },
       h("h3", {}, icon("fa-calendar-plus"), captain ? " Plan sessions" : " Plan meetings & activities"),
       captain ? h("p", { class: "fll-muted" }, "As captain you can add team sessions and activities. They start as Proposed so families can answer; switch one to Confirmed once it is definitely happening. You can edit or delete the sessions you added. Ask the coach to change any others.") :
       h("p", { class: "fll-muted" }, "Add team meetings or activities (zoo visit, fundraiser, visiting another team…). Add them as Proposed so families can answer, check the Availability tab, then switch the best ones to Confirmed. Parents can only volunteer for confirmed ones. Use Edit to change the date, time, place or anything else — answers and sign-ups are kept."),
       eventForm(null, (vals) => act("team_meeting", { op: "add", ...vals }, setMeetings)),
       pastToggle());
+    if (!captain) card.children[1].after(parentEmailsBox());
     const list = visibleMeetings(true).filter((m) => !captain || m.by === state.user.username);
     if (!list.length) card.append(h("p", { class: "fll-muted" }, captain ? "You haven't added any sessions yet." : "Nothing planned yet."));
     for (const m of list) {
       const status = h("select", {
-        onchange: (e) => act("team_meeting", { op: "update", id: m.id, status: e.target.value }, (r) => { state.data.meetings = r.meetings; })
+        onchange: (e) => {
+          const s = e.target.value;
+          const notify = state.data.canEmail && s !== "proposed" &&
+            confirm("Email parents that this session is " + (s === "scheduled" ? "confirmed" : "cancelled") + "?");
+          act("team_meeting", { op: "update", id: m.id, status: s, notify }, setMeetings);
+        }
       }, ["proposed", "scheduled", "cancelled"].map((s) => h("option", { value: s, selected: m.status === s },
         s === "scheduled" ? "Confirmed" : s[0].toUpperCase() + s.slice(1))));
       const slotInput = (kind) => h("label", { class: "fll-muted small" }, KINDS[kind].label + " spots ",
@@ -697,6 +715,23 @@
           } }, icon("fa-trash"), " Delete"))));
     }
     return card;
+  }
+
+  // Coach: the parent email list used for session emails.
+  function parentEmailsBox() {
+    const list = state.data.notifyEmails || [];
+    const box = h("textarea", { rows: "4", style: "width:100%", placeholder: "One email per line (or separated by commas)" });
+    box.value = list.join("\n");
+    return h("details", { class: "team-emails", open: !list.length },
+      h("summary", {}, icon("fa-envelope"), " Parent emails (", String(list.length), ")",
+        state.data.canEmail ? "" : " · email sending not set up yet"),
+      h("p", { class: "fll-muted small" }, "Parents on this list get an email when a session is added, confirmed or cancelled " +
+        "(untick \"Email parents\" to skip one). Only the coach sees this list; emails go out as BCC so parents don't see each other's addresses."),
+      box,
+      h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => act("team_emails",
+        { emails: box.value.split(/[\s,;]+/).filter(Boolean) },
+        (r) => { state.data.notifyEmails = r.emails; state.msg = "Saved " + r.emails.length + " parent emails."; }) },
+        icon("fa-floppy-disk"), " Save emails"));
   }
 
   function cellFor(avail, away, date, parents) {
