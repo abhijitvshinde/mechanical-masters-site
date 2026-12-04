@@ -22,7 +22,8 @@ FILES = ["style.css", "fll.css", "script.js", "favicon.svg", "game.js", "fll-mis
          "chat-sw.js", "chat.webmanifest", "chat-icon-192.png", "chat-icon-512.png", "chat-badge-72.png"]
 
 NAV = ('<nav class="navbar">\n    <a href="/" target="_top" class="brand">Mechanical Masters #67741</a>\n'
-       '    <div class="nav-links" id="navLinks"><a href="/" target="_top">TEAM SITE</a></div>\n  </nav>')
+       '    <div class="nav-links" id="navLinks"><a href="/chat" target="_top">TEAM CHAT</a>'
+       '<a href="/" target="_top">TEAM SITE</a></div>\n  </nav>')
 FOOTER = ('<footer class="site-footer">\n    <p>Mechanical Masters &bull; FIRST LEGO League team #67741 '
           '&bull; Greensboro, NC</p>\n  </footer>')
 
