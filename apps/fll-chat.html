@@ -16,6 +16,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="chat.webmanifest">
+  <link rel="apple-touch-icon" href="chat-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Team Chat">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>
     .chat-page{ padding-top:120px; padding-bottom:24px; }
     #chatApp [hidden]{ display:none !important; }
@@ -24,6 +30,16 @@
     .chat-admin .team-form{ display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:8px 0 12px; }
     .chat-admin .team-form label{ display:grid; gap:4px; font-size:13px; font-weight:700; color:var(--muted); flex:1 1 180px; }
     .chat-admin .team-form label.chat-check{ flex:0 0 auto; }
+    .chat-side-empty{ color:var(--muted); font-size:13px; padding:2px 10px 6px; }
+    .chat-icon-btn.on{ color:var(--fll-green); }
+    .chat-field{ display:grid; gap:4px; font-size:13px; font-weight:700; color:var(--muted); margin:6px 0; }
+    .chat-field select, .chat-group-form input[type="text"]{ padding:9px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14);
+      background:rgba(2,6,23,0.6); color:var(--text); font:inherit; font-size:14px; color-scheme:dark; }
+    .chat-pick-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:4px 10px; margin:6px 0 10px; }
+    .chat-pick{ display:flex; align-items:center; gap:6px; font-size:14px; padding:4px 6px; border-radius:8px; cursor:pointer; }
+    .chat-pick:hover{ background:rgba(255,255,255,0.05); }
+    .chat-pick small{ color:var(--muted); }
+    .chat-notify .fa-circle-check{ color:var(--fll-green); }
     .chat-poll.session{ border-color:rgba(163,230,53,0.35); max-width:560px; }
     .chat-poll-tag{ font-size:12px; font-weight:800; color:var(--fll-green); text-transform:uppercase; letter-spacing:.4px; }
     .chat-poll-row{ display:flex; gap:6px; align-items:stretch; }
@@ -204,6 +220,6 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-chat.js?v=20261204d"></script>
+  <script src="fll-chat.js?v=20261204f"></script>
 </body>
 </html>

@@ -173,7 +173,7 @@
     if (syncing) return;
     syncing = true;
     try {
-      const r = await api("chat_sync");
+      const r = await api("chat_sync", { query: { vis: document.hidden ? "0" : "1" } });
       state.me = r.me;
       state.channels = r.channels;
       state.mentions = r.mentions;
@@ -317,6 +317,8 @@
         h("span", { class: "chat-avatar sm", style: "background:" + colorFor(state.me.u) }, initials(state.me.name)),
         h("div", {}, h("strong", {}, state.me.name),
           h("small", {}, state.me.role === "kid" ? "Student" : state.me.role === "mentor" ? "Mentor" : "Coach")),
+        h("button", { class: "chat-icon-btn" + (state.notifyOpen ? " on" : ""), type: "button", title: "Notifications",
+          onclick: () => { state.notifyOpen = !state.notifyOpen; state.view = "channel"; renderMain(false); } }, icon("fa-bell")),
         h("button", { class: "chat-icon-btn", type: "button", title: "Log out", onclick: logout }, icon("fa-right-from-bracket"))),
       h("form", { class: "chat-search", onsubmit: (e) => { e.preventDefault(); openSearch(q.value); } }, icon("fa-magnifying-glass"), q),
       h("button", { class: "chat-nav" + (state.view === "mentions" ? " on" : "") + (men ? " unread" : ""), type: "button", onclick: openMentions },
@@ -324,22 +326,36 @@
       h("div", { class: "chat-side-head" }, "Channels",
         state.me.role === "coach" ? h("button", { class: "chat-icon-btn", type: "button", title: "Manage channels & chat",
           onclick: () => { state.adminOpen = !state.adminOpen; state.view = "channel"; renderMain(false); } }, icon("fa-gear")) : null),
-      ...state.channels.map((c) => {
-        const unread = c.last > (state.seen[c.id] || 0) && !(c.id === state.cur && state.view === "channel");
-        return h("button", { class: "chat-nav" + (c.id === state.cur && state.view === "channel" ? " on" : "") + (unread ? " unread" : ""),
-          type: "button", onclick: () => openChannel(c.id) },
-          c.readonly ? icon("fa-bullhorn") : h("span", { class: "chat-hash" }, "#"), " ", c.name,
-          unread ? h("span", { class: "chat-dot", "aria-label": "new messages" }) : null);
-      }),
-      h("p", { class: "chat-side-note" }, icon("fa-shield-heart"), " Everyone on the team and the coach can see every channel."));
+      ...state.channels.filter((c) => !isGroup(c)).map(navItem),
+      h("div", { class: "chat-side-head" }, "Group chats",
+        h("button", { class: "chat-icon-btn", type: "button", title: "Start a group chat",
+          onclick: () => { state.groupForm = { mode: "create" }; state.view = "channel"; document.getElementById("chatSide").classList.remove("open"); renderMain(false); } }, icon("fa-plus"))),
+      ...state.channels.filter(isGroup).map(navItem),
+      ...(state.channels.some(isGroup) ? [] : [h("p", { class: "chat-side-empty" }, "No groups yet. Press + to start one.")]),
+      h("p", { class: "chat-side-note" }, icon("fa-shield-heart"), " Channels are open to the whole team. The coach is in every group chat."));
+  }
+
+  function isGroup(c) { return Array.isArray(c.members); }
+  function navItem(c) {
+    const unread = c.last > (state.seen[c.id] || 0) && !(c.id === state.cur && state.view === "channel");
+    return h("button", { class: "chat-nav" + (c.id === state.cur && state.view === "channel" ? " on" : "") + (unread ? " unread" : ""),
+      type: "button", onclick: () => openChannel(c.id) },
+      isGroup(c) ? icon("fa-user-group") : c.readonly ? icon("fa-bullhorn") : h("span", { class: "chat-hash" }, "#"), " ", c.name,
+      unread ? h("span", { class: "chat-dot", "aria-label": "new messages" }) : null);
   }
 
   function channelHeader(c) {
     return h("header", { class: "chat-head" },
       h("button", { class: "chat-icon-btn chat-menu-btn", type: "button", title: "Channels", onclick: () => document.getElementById("chatSide").classList.toggle("open") }, icon("fa-bars")),
       h("div", { class: "chat-head-title" },
-        h("strong", {}, c.readonly ? "" : "# ", c.name),
-        c.topic ? h("span", { class: "chat-topic" }, c.topic) : null),
+        h("strong", {}, isGroup(c) ? icon("fa-user-group") : c.readonly ? "" : "# ", isGroup(c) ? " " : "", c.name),
+        isGroup(c) ? h("span", { class: "chat-topic" }, c.members.map(nameOf).join(", ") + " + Coach")
+          : c.topic ? h("span", { class: "chat-topic" }, c.topic) : null),
+      isGroup(c) && (state.me.role === "coach" || c.createdBy === state.me.u) ? h("button", { class: "chat-head-btn", type: "button", title: "Change group",
+        onclick: () => { state.groupForm = { mode: "edit", ch: c }; renderMain(false); } }, icon("fa-pen"), " Edit") : null,
+      isGroup(c) && c.members.includes(state.me.u) && c.createdBy !== state.me.u ? h("button", { class: "chat-head-btn", type: "button",
+        onclick: async () => { if (confirm("Leave " + c.name + "?") && await act("chat_group", { op: "leave", id: c.id })) { state.cur = null; await sync(); renderMain(true); } } },
+        icon("fa-right-from-bracket"), " Leave") : null,
       h("button", { class: "chat-head-btn" + (state.showPins ? " on" : ""), type: "button", onclick: () => { state.showPins = !state.showPins; renderMain(false); } },
         icon("fa-thumbtack"), " ", String(state.pinned.length)));
   }
@@ -371,7 +387,7 @@
     const list = h("div", { class: "chat-list", id: "chatList" });
     let lastDay = "", prev = null;
     if (!state.msgs.length) list.append(h("div", { class: "chat-empty" }, icon("fa-comments"),
-      h("p", {}, "This is the start of #", c.name, ". Say hi!")));
+      h("p", {}, "This is the start of ", isGroup(c) ? "" : "#", c.name, ". Say hi!")));
     for (const m of state.msgs) {
       const day = dayLabel(m.ts);
       if (day !== lastDay) { list.append(h("div", { class: "chat-day" }, h("span", {}, day))); lastDay = day; prev = null; }
@@ -381,6 +397,8 @@
     }
     const kids = [channelHeader(c)];
     if (state.adminOpen && state.me.role === "coach") kids.push(adminPanel());
+    if (state.notifyOpen) kids.push(notifyPanel());
+    if (state.groupForm) kids.push(groupForm());
     if (state.showPins) kids.push(pinsPanel());
     kids.push(list, composerFor("main", c));
     main.replaceChildren(...kids);
@@ -601,7 +619,7 @@
         " Only the coach and mentors post in #" + c.name + ". You can react and reply in threads.");
     }
     const draftKey = where === "main" ? c.id : (state.thread ? state.thread.root.id : "");
-    const ta = h("textarea", { rows: "1", class: "chat-input", placeholder: where === "main" ? "Message #" + c.name : "Reply…",
+    const ta = h("textarea", { rows: "1", class: "chat-input", placeholder: where === "main" ? "Message " + (isGroup(c) ? "" : "#") + c.name : "Reply…",
       "aria-label": where === "main" ? "Message #" + c.name : "Reply in thread" });
     ta.value = drafts[where][draftKey] || "";
     const pop = h("div", { class: "chat-mention-pop", hidden: true });
@@ -845,6 +863,154 @@
     if (box && window.matchMedia("(min-width: 800px)").matches) box.focus();
   }
 
+  /* ---------- group chats ---------- */
+
+  function groupForm() {
+    const f = state.groupForm, editing = f.mode === "edit";
+    const name = h("input", { type: "text", maxlength: "30", placeholder: "Group name, e.g. Robot squad", value: editing ? f.ch.name : "" });
+    const people = state.members.filter((m) => m.u !== "coach" && m.u !== state.me.u);
+    const picked = new Set(editing ? f.ch.members : []);
+    const boxes = people.map((m) => {
+      const cb = h("input", { type: "checkbox", value: m.u, checked: picked.has(m.u) });
+      return h("label", { class: "chat-pick" }, cb, h("span", { class: "chat-avatar xs", style: "background:" + colorFor(m.u) }, initials(m.name)),
+        " ", m.name, m.role === "mentor" ? h("small", {}, " (mentor)") : null);
+    });
+    const close = () => { state.groupForm = null; renderMain(false); };
+    return h("div", { class: "chat-admin chat-group-form" },
+      h("div", { class: "chat-pins-head" }, icon("fa-user-group"), editing ? " Change group" : " Start a group chat",
+        h("button", { class: "chat-icon-btn", type: "button", title: "Close", onclick: close }, icon("fa-xmark"))),
+      h("p", { class: "fll-muted small" }, icon("fa-shield-heart"), " The coach is always in every group and can read it. Keep it kind!"),
+      h("label", { class: "chat-field" }, "Group name", name),
+      h("div", { class: "fll-muted small" }, "Who's in it?"),
+      h("div", { class: "chat-pick-list" }, boxes),
+      h("div", { class: "chat-edit-btns" },
+        editing ? h("button", { class: "fll-tool-btn", type: "button", onclick: async () => {
+          if (!confirm("Archive " + f.ch.name + "? It disappears for everyone.")) return;
+          if (await act("chat_group", { op: "archive", id: f.ch.id })) { state.groupForm = null; state.cur = null; await sync(); renderMain(true); }
+        } }, icon("fa-box-archive"), " Archive group") : null,
+        h("button", { class: "fll-tool-btn", type: "button", onclick: close }, "Cancel"),
+        h("button", { class: "btn primary fll-small-btn", type: "button", onclick: async () => {
+          const members = boxes.map((b) => b.querySelector("input")).filter((i) => i.checked).map((i) => i.value);
+          const r = await act("chat_group", editing ? { op: "edit", id: f.ch.id, name: name.value, members } : { op: "create", name: name.value, members });
+          if (r) { state.groupForm = null; await sync(); await openChannel(r.channel.id); }
+        } }, editing ? "Save" : "Start group")));
+  }
+
+  /* ---------- notifications (Web Push) ---------- */
+
+  const pushInfo = { key: null, mode: "all", devices: 0, sub: null, loaded: false };
+  const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const inFrame = () => { try { return window.top !== window.self; } catch (e) { return true; } };
+
+  function keyBytes(b64) {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+
+  async function swReg() {
+    if (!pushSupported()) return null;
+    try { return await navigator.serviceWorker.register("chat-sw.js"); } catch (e) { return null; }
+  }
+
+  async function loadPush() {
+    try {
+      const r = await api("chat_push_state");
+      Object.assign(pushInfo, { key: r.key, mode: r.mode, devices: r.devices, loaded: true });
+      const reg = await swReg();
+      pushInfo.sub = reg ? await reg.pushManager.getSubscription() : null;
+    } catch (e) { pushInfo.loaded = true; }
+  }
+
+  async function turnOnPush() {
+    if (!pushInfo.key) { flash("Notifications aren't set up on the server yet."); return; }
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { flash("Notifications are blocked. Allow them for this site in your browser settings, then try again."); return; }
+    const reg = await swReg();
+    if (!reg) { flash("This browser can't do notifications."); return; }
+    await navigator.serviceWorker.ready;
+    try {
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushInfo.key) });
+      const r = await act("chat_push", { op: "subscribe", sub: sub.toJSON(), mode: pushInfo.mode === "off" ? "all" : pushInfo.mode });
+      if (r) { pushInfo.sub = sub; pushInfo.mode = r.mode; pushInfo.devices = r.devices; flash("Notifications are on for this device."); }
+    } catch (e) { flash("Couldn't turn on notifications: " + e.message); }
+    renderMain(false);
+  }
+
+  async function turnOffPush() {
+    const sub = pushInfo.sub;
+    if (sub) {
+      await act("chat_push", { op: "unsubscribe", endpoint: sub.endpoint });
+      try { await sub.unsubscribe(); } catch (e) { /* ignore */ }
+    }
+    pushInfo.sub = null;
+    await loadPush();
+    renderMain(false);
+  }
+
+  function notifyPanel() {
+    if (!pushInfo.loaded) { loadPush().then(() => renderMain(false)); }
+    const close = () => { state.notifyOpen = false; renderMain(false); };
+    const panel = h("div", { class: "chat-admin chat-notify" },
+      h("div", { class: "chat-pins-head" }, icon("fa-bell"), " Notifications",
+        h("button", { class: "chat-icon-btn", type: "button", title: "Close", onclick: close }, icon("fa-xmark"))));
+    if (!pushInfo.loaded) { panel.append(h("p", { class: "fll-muted small" }, "Loading\u2026")); return panel; }
+    if (inFrame()) {
+      panel.append(h("p", { class: "small" }, "To get notifications, open the chat on its own page first."),
+        h("a", { class: "btn primary fll-small-btn", href: location.href, target: "_blank", rel: "noopener" }, icon("fa-up-right-from-square"), " Open Team Chat"));
+      return panel;
+    }
+    if (isIOS() && !isStandalone()) {
+      panel.append(h("p", { class: "small" }, h("b", {}, "iPhone / iPad: "), "first add Team Chat to your Home Screen: tap ",
+        icon("fa-arrow-up-from-bracket"), " Share, then \u201cAdd to Home Screen\u201d. Open Team Chat from the new icon and come back here to turn on notifications."));
+      return panel;
+    }
+    if (!pushSupported()) {
+      panel.append(h("p", { class: "small" }, "This browser can't show notifications. Try Chrome, Edge, Firefox or Safari."));
+      return panel;
+    }
+    const on = !!pushInfo.sub && Notification.permission === "granted";
+    const mode = h("select", { onchange: async (e) => {
+      const r = await act("chat_push", { op: "mode", mode: e.target.value });
+      if (r) { pushInfo.mode = r.mode; flash("Saved."); }
+    } }, [["all", "Every new message"], ["mentions", "Only @mentions and my group chats"], ["off", "Off on all my devices"]]
+      .map(([v, t]) => h("option", { value: v, selected: pushInfo.mode === v }, t)));
+    panel.append(
+      h("p", { class: "small" }, on ? [icon("fa-circle-check"), " Notifications are on for this device."] :
+        Notification.permission === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings, then come back." :
+          "Get a notification on this laptop, phone or iPad when someone posts, even when the chat is closed."),
+      h("div", { class: "chat-edit-btns", style: "justify-content:flex-start" },
+        on ? h("button", { class: "fll-tool-btn", type: "button", onclick: turnOffPush }, icon("fa-bell-slash"), " Turn off on this device")
+          : h("button", { class: "btn primary fll-small-btn", type: "button", onclick: turnOnPush }, icon("fa-bell"), " Turn on for this device"),
+        on ? h("button", { class: "fll-tool-btn", type: "button", onclick: async () => {
+          const r = await act("chat_push", { op: "test" });
+          if (r) flash(r.sent ? "Test sent. It should pop up in a few seconds." : "The test didn't go through. Try turning notifications off and on again.");
+        } }, icon("fa-paper-plane"), " Send a test") : null),
+      h("label", { class: "chat-field" }, "Notify me about", mode),
+      h("p", { class: "fll-muted small" }, "You won't get a notification while the chat is open on your screen. " +
+        (pushInfo.devices ? "Devices turned on: " + pushInfo.devices + "." : "")));
+    return panel;
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "open" && state.me) openFromUrl(e.data.url);
+    });
+  }
+
+  async function openFromUrl(href) {
+    let u;
+    try { u = new URL(href, location.href); } catch (e) { return; }
+    const ch = u.searchParams.get("ch"), t = u.searchParams.get("t");
+    if (ch && chanById(ch)) {
+      await openChannel(ch);
+      if (t) await loadThread(+t);
+    }
+  }
+
   /* ---------- coach tools ---------- */
 
   function adminPanel() {
@@ -905,6 +1071,7 @@
     renderShell();
     const c = chanById(state.cur);
     if (c) { await loadChannel(true); state.revs[c.id] = c.rev; markSeen(c); renderSidebar(); updateTitle(); }
+    if (new URL(location.href).searchParams.get("ch")) await openFromUrl(location.href);
     startPolling();
   }
 

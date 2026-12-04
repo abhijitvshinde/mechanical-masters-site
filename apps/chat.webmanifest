@@ -1,0 +1,13 @@
+{
+  "name": "Mechanical Masters Team Chat",
+  "short_name": "Team Chat",
+  "start_url": "fll-chat.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05070f",
+  "theme_color": "#05070f",
+  "icons": [
+    { "src": "chat-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "chat-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
