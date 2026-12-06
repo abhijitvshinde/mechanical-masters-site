@@ -18,7 +18,7 @@
   <style>
     .forms-page{ padding-top:120px; }
     #formsApp [hidden]{ display:none !important; }
-    #formsApp input[type="text"], #formsApp input[type="date"], #formsApp textarea, #formsApp select{
+    #formsApp input[type="text"], #formsApp input[type="search"], #formsApp input[type="date"], #formsApp textarea, #formsApp select{
       padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:rgba(2,6,23,0.6);
       color:var(--text); font:inherit; font-size:15px; width:100%; color-scheme:dark; }
     .fll-header{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
@@ -65,6 +65,37 @@
     .form-table{ border-collapse:collapse; font-size:14px; min-width:100%; }
     .form-table th, .form-table td{ border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
     .form-table th{ color:var(--muted); font-size:12px; }
+    .form-card.wide{ max-width:none; }
+    .res-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0 14px; }
+    .res-tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+    .res-tabs button{ padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,0.04);
+      color:var(--muted); font:inherit; font-weight:700; cursor:pointer; }
+    .res-tabs button.on{ color:#020617; background:var(--fll-green); border-color:var(--fll-green); }
+    a.fll-tool-btn{ text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .sheet-tools{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+    #formsApp .sheet-search{ width:auto; flex:1 1 220px; max-width:360px; }
+    .sheet-wrap{ overflow:auto; max-height:72vh; border:1px solid var(--line); border-radius:12px; }
+    .sheet{ border-collapse:separate; border-spacing:0; min-width:100%; }
+    .sheet th, .sheet td{ padding:.55em .8em; border-bottom:1px solid var(--line); border-right:1px solid rgba(255,255,255,0.06);
+      text-align:left; vertical-align:top; white-space:pre-wrap; min-width:7em; max-width:28em; }
+    .sheet thead th{ position:sticky; top:0; z-index:2; background:#0b1222; color:var(--muted); font-size:.85em; cursor:pointer; user-select:none; }
+    .sheet th.sticky, .sheet td.sticky{ position:sticky; left:2.6em; z-index:1; background:#0b1222; }
+    .sheet thead th.sticky{ z-index:3; }
+    .sheet .rownum{ position:sticky; left:0; z-index:1; background:#0b1222; color:var(--muted); min-width:2.6em; width:2.6em; text-align:right; }
+    .sheet thead .rownum{ z-index:3; }
+    .sheet td.name{ font-weight:700; color:var(--fll-green); }
+    .sheet tbody tr:nth-child(even) td{ background-color:rgba(255,255,255,0.025); }
+    .sheet tbody tr:nth-child(even) td.sticky, .sheet tbody tr:nth-child(even) td.rownum{ background:#0e1628; }
+    .sheet tbody tr:hover td{ background:rgba(163,230,53,0.07); }
+    .readout{ display:grid; gap:14px; }
+    .readout-nav{ display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    .readout-name{ font-size:clamp(28px, 5vw, 48px); font-weight:800; color:var(--fll-green); line-height:1.1; }
+    .readout-who{ display:inline-block; margin-left:12px; font-size:.4em; vertical-align:middle; padding:3px 10px; border-radius:999px;
+      background:rgba(56,189,248,0.18); color:#7dd3fc; }
+    .readout-q{ border-top:1px solid var(--line); padding-top:12px; }
+    .readout-label{ color:var(--muted); font-size:clamp(15px, 2vw, 20px); font-weight:700; }
+    .readout-ans{ font-size:clamp(20px, 3.2vw, 32px); line-height:1.35; white-space:pre-wrap; }
+    .readout-ans.empty{ color:var(--muted); font-style:italic; font-size:18px; }
     @media (max-width: 640px){
       .forms-page{ padding-top:96px; }
       .form-grid{ grid-template-columns:1fr; }
@@ -102,7 +133,7 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-forms.js?v=20261206a"></script>
+  <script src="fll-forms.js?v=20261206b"></script>
 <script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
 <script src="/app-nav.js?v=1"></script>
 </body>

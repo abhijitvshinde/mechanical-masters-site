@@ -290,12 +290,69 @@
   }
 
   /* ---------- results ---------- */
-  async function openResults(id) {
+  async function openResults(id, tab) {
     try {
       state.results = await api("form_results", { query: { id } });
+      state.resTab = tab || "summary"; state.sheet = { sort: "at", dir: 1, q: "", size: 15 }; state.readIdx = 0;
       state.view = "results"; state.msg = ""; render(); window.scrollTo(0, 0);
     } catch (err) { state.msg = err.message; render(); }
   }
+
+  const whoLabel = (r) => r.who === "self" ? (r.role === "kid" ? "Student" : r.role === "mentor" ? "Mentor" : r.role === "coach" ? "Coach" : "")
+    : r.who === "mother" ? "Mother" : "Father";
+  const cellText = (q, v) => v === undefined || v === null ? "" : Array.isArray(v) ? v.join(", ") : q.type === "date" ? day(v) : String(v);
+
+  // One spreadsheet per form: a row per person, name first, a column per question.
+  function viewSheet(f, rows) {
+    const sh = state.sheet;
+    const cols = [{ key: "name", label: "Name" }, { key: "who", label: "Answered as" }, { key: "at", label: "When" }]
+      .concat(f.questions.map((q) => ({ key: q.id, label: q.label, q })));
+    const val = (r, c) => c.key === "name" ? r.name : c.key === "who" ? whoLabel(r) : c.key === "at" ? r.at : cellText(c.q, r.answers[c.key]);
+    const q = sh.q.trim().toLowerCase();
+    let list = rows.filter((r) => !q || cols.some((c) => String(c.key === "at" ? when(r.at) : val(r, c)).toLowerCase().includes(q)));
+    const sc = cols.find((c) => c.key === sh.sort) || cols[2];
+    list = list.slice().sort((a, b) => {
+      const x = val(a, sc), y = val(b, sc);
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * sh.dir;
+    });
+    const search = h("input", { type: "search", placeholder: "Search names or answers", value: sh.q, class: "sheet-search" });
+    search.addEventListener("input", () => { sh.q = search.value; const pos = search.selectionStart; render(); const s2 = document.querySelector(".sheet-search"); if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); } });
+    const head = cols.map((c) => h("th", { class: c.key === "name" ? "sticky" : "", onclick: () => { sh.dir = sh.sort === c.key ? -sh.dir : 1; sh.sort = c.key; render(); },
+      title: "Sort by " + c.label }, c.label, sh.sort === c.key ? (sh.dir > 0 ? " ▲" : " ▼") : ""));
+    const table = h("div", { class: "sheet-wrap", style: "font-size:" + sh.size + "px" }, h("table", { class: "sheet" },
+      h("thead", {}, h("tr", {}, h("th", { class: "rownum" }, "#"), head)),
+      h("tbody", {}, list.map((r, i) => h("tr", {}, h("td", { class: "rownum" }, String(i + 1)),
+        cols.map((c) => h("td", { class: c.key === "name" ? "sticky name" : "" }, c.key === "at" ? when(r.at) : val(r, c))))))));
+    return h("div", {},
+      h("div", { class: "sheet-tools" }, search,
+        h("span", { class: "fll-muted small" }, list.length + " of " + rows.length + " people"),
+        h("span", { style: "flex:1" }),
+        h("button", { class: "fll-tool-btn", type: "button", title: "Smaller text", onclick: () => { sh.size = Math.max(11, sh.size - 2); render(); } }, "A−"),
+        h("button", { class: "fll-tool-btn", type: "button", title: "Bigger text", onclick: () => { sh.size = Math.min(32, sh.size + 2); render(); } }, "A+")),
+      rows.length ? table : h("p", { class: "fll-muted" }, "No responses yet."));
+  }
+
+  // Read-out mode: one person at a time, large, to read names and answers aloud.
+  function viewReadOut(f, rows) {
+    if (!rows.length) return h("p", { class: "fll-muted" }, "No responses yet.");
+    const list = rows.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const i = Math.min(Math.max(0, state.readIdx), list.length - 1);
+    const r = list[i];
+    const go = (n) => { state.readIdx = (n + list.length) % list.length; render(); };
+    return h("div", { class: "readout" },
+      h("div", { class: "readout-nav" },
+        h("button", { class: "fll-tool-btn", type: "button", onclick: () => go(i - 1) }, icon("fa-arrow-left"), " Previous"),
+        h("span", { class: "fll-muted" }, (i + 1) + " of " + list.length),
+        h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => go(i + 1) }, "Next ", icon("fa-arrow-right"))),
+      h("div", { class: "readout-name" }, r.name, whoLabel(r) ? h("span", { class: "readout-who" }, whoLabel(r)) : null),
+      f.questions.map((q) => h("div", { class: "readout-q" }, h("div", { class: "readout-label" }, q.label),
+        h("div", { class: "readout-ans" + (cellText(q, r.answers[q.id]) ? "" : " empty") }, cellText(q, r.answers[q.id]) || "(no answer)"))));
+  }
+  document.addEventListener("keydown", (e) => {
+    if (state.view !== "results" || state.resTab !== "read" || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) return;
+    if (e.key === "ArrowRight") { state.readIdx++; render(); }
+    if (e.key === "ArrowLeft") { state.readIdx--; render(); }
+  });
 
   function csv(f, rows) {
     const esc = (v) => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
@@ -309,10 +366,19 @@
 
   function viewResults() {
     const { form: f, responses: rows } = state.results;
-    const card = h("div", { class: "fll-card form-card" }, h("h3", {}, icon("fa-chart-simple"), " ", f.title),
+    const tab = state.resTab || "summary";
+    const tabs = h("div", { class: "res-tabs", role: "tablist" }, [["summary", "Summary", "fa-chart-simple"], ["sheet", "Spreadsheet", "fa-table"], ["read", "Read out", "fa-microphone"]]
+      .map(([k, l, ic]) => h("button", { type: "button", role: "tab", class: tab === k ? "on" : "", "aria-selected": tab === k ? "true" : "false",
+        onclick: () => { state.resTab = k; try { history.replaceState(null, "", "?f=" + f.id + "&view=" + k); } catch (e) { /* ignore */ } render(); } }, icon(ic), " ", l)));
+    const card = h("div", { class: "fll-card form-card" + (tab === "summary" ? "" : " wide") }, h("h3", {}, icon("fa-chart-simple"), " ", f.title),
       h("p", { class: "fll-muted" }, rows.length + " response" + (rows.length === 1 ? "" : "s"),
         f.byRole === "coach" ? (f.shareResults ? " · shared with the Captain and Vice Captain" : " · only the coach sees these results") : " · seen by the coach, Captain and Vice Captain"),
-      h("p", {}, h("button", { class: "fll-tool-btn", type: "button", disabled: !rows.length, onclick: () => csv(f, rows) }, icon("fa-file-csv"), " Download spreadsheet (CSV)")));
+      h("div", { class: "res-bar" }, tabs,
+        h("span", { style: "flex:1" }),
+        h("a", { class: "fll-tool-btn", href: "?f=" + f.id + "&view=" + (tab === "summary" ? "sheet" : tab), target: "_blank", rel: "noopener" }, icon("fa-up-right-from-square"), " Open in new tab"),
+        h("button", { class: "fll-tool-btn", type: "button", disabled: !rows.length, onclick: () => csv(f, rows) }, icon("fa-file-csv"), " Download CSV")));
+    if (tab === "sheet") { card.append(viewSheet(f, rows)); return card; }
+    if (tab === "read") { card.append(viewReadOut(f, rows)); return card; }
     for (const q of f.questions) {
       const vals = rows.map((r) => r.answers[q.id]).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length));
       const block = h("div", { class: "form-res" }, h("b", {}, q.label), h("div", { class: "fll-muted small" }, vals.length + " answer" + (vals.length === 1 ? "" : "s")));
@@ -354,8 +420,11 @@
     root.replaceChildren(h("p", { class: "fll-muted" }, "Loading…"));
     await loadList();
     if (!state.me) return;
-    const id = new URLSearchParams(location.search).get("f");
-    if (id && state.forms.some((f) => f.id === id)) openForm(id);
+    const params = new URLSearchParams(location.search);
+    const id = params.get("f"), view = params.get("view");
+    const f = id && state.forms.find((x) => x.id === id);
+    if (f && view && f.canResults) openResults(id, ["summary", "sheet", "read"].includes(view) ? view : "sheet");
+    else if (f) openForm(id);
   }
   (async function init() {
     try {
