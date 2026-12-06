@@ -17,6 +17,7 @@
   "shortcuts": [
     { "name": "Team Chat", "url": "/apps/fll-chat.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] },
     { "name": "Team Corner", "url": "/apps/fll-team.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Forms", "url": "/apps/fll-forms.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] },
     { "name": "Robot Tools", "url": "/robot-tools.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] }
   ]
 }

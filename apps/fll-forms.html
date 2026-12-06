@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Team Forms | Mechanical Masters</title>
+  <meta name="description" content="Team forms and surveys for the Mechanical Masters FLL team.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fll.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    .forms-page{ padding-top:120px; }
+    #formsApp [hidden]{ display:none !important; }
+    #formsApp input[type="text"], #formsApp input[type="date"], #formsApp textarea, #formsApp select{
+      padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:rgba(2,6,23,0.6);
+      color:var(--text); font:inherit; font-size:15px; width:100%; color-scheme:dark; }
+    .fll-header{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+    .form-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+    .form-row:first-of-type{ border-top:0; }
+    .form-done{ color:var(--fll-green); font-weight:700; font-size:14px; }
+    .form-badge{ font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; vertical-align:middle; }
+    .form-badge.open{ background:rgba(163,230,53,0.2); color:var(--fll-green); }
+    .form-badge.draft{ background:rgba(56,189,248,0.18); color:#7dd3fc; }
+    .form-badge.closed{ background:rgba(255,255,255,0.08); color:var(--muted); }
+    .form-card{ max-width:820px; }
+    .form-desc{ white-space:pre-wrap; }
+    .form-who{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0 14px; font-weight:700; }
+    .form-who .fll-tool-btn.on{ border-color:var(--fll-green); color:var(--fll-green); }
+    .form-fill{ display:grid; gap:14px; }
+    .form-q{ border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0; display:grid; gap:8px; }
+    .form-q legend{ font-weight:700; padding:0 6px; }
+    .form-q .req{ color:#f87171; }
+    .form-opts{ display:grid; gap:6px; }
+    .form-opts.scale{ display:flex; gap:14px; flex-wrap:wrap; }
+    .form-opts label{ display:flex; gap:8px; align-items:center; cursor:pointer; }
+    .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .form-grid label{ display:grid; gap:4px; font-size:13px; font-weight:700; color:var(--muted); }
+    .form-grid .wide{ grid-column:1 / -1; }
+    .form-check{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0; cursor:pointer; }
+    .form-sub{ margin:18px 0 8px; }
+    .form-builder{ display:grid; gap:12px; margin-bottom:10px; }
+    .form-qedit{ border:1px solid var(--line); border-radius:14px; padding:12px; display:grid; gap:8px; background:rgba(255,255,255,0.02); }
+    .form-qhead{ display:grid; grid-template-columns:auto 1fr 180px; gap:8px; align-items:center; }
+    .form-optedit{ display:grid; gap:6px; padding-left:16px; }
+    .form-optrow{ display:grid; grid-template-columns:22px 1fr auto; gap:6px; align-items:center; }
+    .form-optedit > button, .form-card > .fll-tool-btn{ justify-self:start; width:auto; }
+    .form-qtools{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .form-qtools .form-check{ margin:0 auto 0 0; }
+    .form-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+    .form-res{ border-top:1px solid var(--line); padding:12px 0; display:grid; gap:6px; }
+    .form-bars{ display:grid; gap:6px; }
+    .form-bar{ display:grid; grid-template-columns:minmax(90px, 220px) 1fr 90px; gap:10px; align-items:center; font-size:14px; }
+    .form-bar .track{ height:12px; border-radius:999px; background:rgba(255,255,255,0.06); overflow:hidden; }
+    .form-bar .fill{ display:block; height:100%; background:var(--fll-green); border-radius:999px; }
+    .form-bar .n{ color:var(--muted); text-align:right; }
+    .form-texts{ margin:0; padding-left:18px; display:grid; gap:4px; }
+    .form-table-wrap{ overflow-x:auto; }
+    .form-table{ border-collapse:collapse; font-size:14px; min-width:100%; }
+    .form-table th, .form-table td{ border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
+    .form-table th{ color:var(--muted); font-size:12px; }
+    @media (max-width: 640px){
+      .forms-page{ padding-top:96px; }
+      .form-grid{ grid-template-columns:1fr; }
+      .form-qhead{ grid-template-columns:auto 1fr; }
+      .form-qhead select{ grid-column:1 / -1; }
+      .form-bar{ grid-template-columns:1fr 70px; }
+      .form-bar .track{ grid-column:1 / -1; grid-row:2; }
+    }
+  </style>
+  <link rel="manifest" href="/app.webmanifest">
+  <meta name="theme-color" content="#071a2c">
+  <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mech Masters">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+
+<body>
+  <div class="noise"></div>
+  <div class="glow glow-one"></div>
+  <div class="glow glow-two"></div>
+
+  <nav class="navbar">
+    <a href="/" target="_top" class="brand">Mechanical Masters #67741</a>
+    <div class="nav-links" id="navLinks"><a href="/chat" target="_top">TEAM CHAT</a><a href="/" target="_top">TEAM SITE</a></div>
+  </nav>
+
+  <main class="section forms-page">
+    <p class="section-label">Mechanical Masters #67741</p>
+    <h1 class="page-title">Team Forms</h1>
+    <div id="formsApp">
+      <noscript><p class="fll-card">This page needs JavaScript turned on.</p></noscript>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="fll-forms.js?v=20261206a"></script>
+<script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
+</body>
+</html>

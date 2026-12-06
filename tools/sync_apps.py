@@ -16,9 +16,9 @@ SITE = pathlib.Path(__file__).resolve().parent.parent
 SRC = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else SITE.parent / "abhijit-portfolio")
 APPS = SITE / "apps"
 
-PAGES = ["game.html", "fll-projects.html", "fll-team.html", "fll-coach.html", "fll-chat.html"]
+PAGES = ["game.html", "fll-projects.html", "fll-team.html", "fll-coach.html", "fll-chat.html", "fll-forms.html"]
 FILES = ["style.css", "fll.css", "script.js", "favicon.svg", "game.js", "fll-missions.js",
-         "fll-lab.js", "fll-projects.js", "fll-team.js", "fll-coach.js", "fll-chat.js",
+         "fll-lab.js", "fll-projects.js", "fll-team.js", "fll-coach.js", "fll-chat.js", "fll-forms.js",
          "chat-sw.js", "chat.webmanifest", "chat-icon-192.png", "chat-icon-512.png", "chat-badge-72.png"]
 
 NAV = ('<nav class="navbar">\n    <a href="/" target="_top" class="brand">Mechanical Masters #67741</a>\n'
