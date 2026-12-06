@@ -151,3 +151,10 @@ document.querySelectorAll('[data-embed]').forEach(box => {
   const card = document.querySelector('.step-card[data-os="' + os + '"]');
   if (card) { card.classList.add('mine'); card.parentNode.prepend(card); }
 })();
+
+// Back button in the installed app (no browser toolbar there)
+(function () {
+  var s = document.createElement('script');
+  s.src = '/app-nav.js?v=1';
+  document.head.appendChild(s);
+})();

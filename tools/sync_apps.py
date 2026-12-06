@@ -40,7 +40,8 @@ APP_SCRIPT = ("<script>(function(){var s=matchMedia('(display-mode: standalone)'
               "if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}"
               "if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});"
               "navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){"
-              "if(/\\/apps\\/$/.test(r.scope))r.unregister()})})}})();</script>\n")
+              "if(/\\/apps\\/$/.test(r.scope))r.unregister()})})}})();</script>\n"
+              '<script src="/app-nav.js?v=1"></script>\n')
 
 
 def page(text):
