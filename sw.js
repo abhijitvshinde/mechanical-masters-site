@@ -2,8 +2,8 @@
    - Makes the site installable and shows a friendly page when offline.
    - Shows Team Chat push notifications and opens the right channel when tapped.
    Never caches the team server (/api), so logins and data are always live. */
-const CACHE = "mm-app-v1";
-const SHELL = ["/app.html", "/offline.html", "/style.css?v=7", "/assets/app/icon-192.png", "/assets/app/badge-72.png"];
+const CACHE = "mm-app-v2";
+const SHELL = ["/app.html", "/offline.html", "/style.css?v=8", "/assets/app/icon-192.png", "/assets/app/badge-72.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

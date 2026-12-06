@@ -271,3 +271,5 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
 @media (max-width:600px){.embed-frame{height:75vh!important}}
 
 html.is-app [data-hide-in-app]{display:none !important}
+button.btn{font:inherit;font-weight:600;border:0;cursor:pointer}
+button.btn.btn-ghost{border:2px solid var(--line);background:none}
