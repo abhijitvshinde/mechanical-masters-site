@@ -691,6 +691,10 @@
       const r = await act("chat_post", body);
       ta.disabled = false;
       if (!r) { ta.focus(); return; }
+      if (r.emailed) {
+        flash(r.emailed.error ? "Posted. Email to parents didn't go out: " + r.emailed.error
+          : "Posted and emailed " + r.emailed.sent + " parents.");
+      }
       ta.value = ""; drafts[where][draftKey] = ""; state.pendingImg[where] = null;
       showPreview(); grow();
       if (where === "thread") await loadThread(state.thread.root.id);
@@ -771,7 +775,11 @@
               poll = { q: q.value, options: [...opts.querySelectorAll("input")].map((i) => i.value.trim()).filter(Boolean) };
             }
             const r = await act("chat_post", { ch: c.id, text: "", poll });
-            if (r) { pollBox.hidden = true; await loadChannel(true); }
+            if (r) {
+              pollBox.hidden = true;
+              if (r.emailed) flash(r.emailed.error ? "Posted. Email to parents didn't go out: " + r.emailed.error : "Posted and emailed " + r.emailed.sent + " parents.");
+              await loadChannel(true);
+            }
           } }, "Post poll")));
       (session ? title : q).focus();
     }
