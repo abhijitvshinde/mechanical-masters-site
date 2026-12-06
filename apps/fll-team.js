@@ -433,7 +433,37 @@
             e.preventDefault();
             if (!note.value.trim()) return;
             act("pm_task", { op: "note", id: t.id, text: note.value }, (r) => { state.pm.tasks = r.tasks; state.msg = "Note added."; });
-          } }, note, h("button", { class: "fll-tool-btn", type: "submit" }, icon("fa-comment"), " Add note")))));
+          } }, note, h("button", { class: "fll-tool-btn", type: "submit" }, icon("fa-comment"), " Add note")),
+          t.spots && !isSelf() ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => {
+            if (confirm("Give up your spot on “" + t.title + "”?")) act("pm_task", { op: "signup", id: t.id, join: false, parent: state.parent },
+              (r) => { state.pm.tasks = r.tasks; state.msg = "You left the task."; });
+          } }, icon("fa-right-from-bracket"), " Leave") : null)));
+    }
+    // Parent sign-up tasks with open spots
+    const famCount = (t) => (t.assignees || []).filter((a) => a.startsWith("parent:")).length;
+    const signups = (state.pm.tasks || []).filter((t) => t.spots > 0 && !(t.assignees || []).includes(me) &&
+      t.status !== "done" && t.status !== "abandoned");
+    card.append(h("h4", { class: "team-sub" }, icon("fa-hand"), " Tasks parents can sign up for"));
+    if (!signups.length) card.append(h("p", { class: "fll-muted" }, "Nothing open for sign-up right now."));
+    for (const t of signups) {
+      const taken = famCount(t), full = taken >= t.spots;
+      const who = (t.assignees || []).filter((a) => a.startsWith("parent:")).map((a) => {
+        const k = (state.pm.kids || []).find((x) => x.username === a.slice(7));
+        return (k ? k.name : a.slice(7)) + "'s parents";
+      });
+      card.append(h("div", { class: "team-meeting" },
+        h("div", { style: "flex:1 1 260px" },
+          h("div", { class: "ev-name" }, t.code ? t.code + " · " : "", (state.pm.areas || {})[t.area] || ""),
+          h("div", { class: "when" }, t.title),
+          h("div", { class: "where" }, "Due ", day(t.end)),
+          t.desc ? h("div", { class: "where" }, t.desc) : null,
+          h("div", { class: "by" }, (t.spots - taken) + " of " + t.spots + " spot" + (t.spots === 1 ? "" : "s") + " open",
+            who.length ? " · signed up: " + who.join(", ") : "")),
+        full ? h("span", { class: "badge cancelled" }, "Full")
+          : isSelf() ? h("span", { class: "fll-muted small" }, "A parent signs up")
+          : h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () =>
+            act("pm_task", { op: "signup", id: t.id, join: true, parent: state.parent },
+              (r) => { state.pm.tasks = r.tasks; state.msg = "Thank you! You signed up for “" + t.title + "”."; }) }, icon("fa-hand"), " Sign up")));
     }
     if (isSelf()) card.append(h("p", { class: "fll-muted small" }, "Parents update these: tap “change” at the top and pick Mother or Father."));
     return card;

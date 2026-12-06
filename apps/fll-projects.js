@@ -225,6 +225,8 @@
         h("span", { class: "kc-due" + (isOverdue(t) ? " late" : "") }, shortDate(t.end))),
       h("div", { class: "kc-title" }, t.title),
       h("div", { class: "kc-foot" }, h("span", {}, icon("fa-user-group"), " ", people.length ? people.join(", ") : "unassigned"),
+        t.spots ? h("span", { title: "Parent sign-up spots taken" }, icon("fa-hand"), " " +
+          (t.assignees || []).filter((a) => a.startsWith("parent:")).length + "/" + t.spots) : null,
         (t.notes || []).length ? h("span", {}, icon("fa-comment"), " " + t.notes.length) : null));
   }
 
@@ -362,6 +364,10 @@
     const status = h("select", {}, STATUS.map((s) => h("option", { value: s.id, selected: s.id === v.status }, s.label)));
     const priority = h("select", {}, Object.entries(PRIORITY).map(([id, label]) => h("option", { value: id, selected: id === (v.priority || "normal") }, label)));
     const key = h("input", { type: "checkbox", checked: !!v.key });
+    // Parent sign-up: parents take spots themselves in Team Corner → Tasks (at least 1 spot).
+    const signup = h("input", { type: "checkbox", checked: (v.spots || 0) > 0 });
+    const spots = h("input", { type: "number", min: "1", max: "20", value: String(Math.max(1, v.spots || 1)), style: "width:70px", disabled: !(v.spots > 0) });
+    signup.addEventListener("change", () => { spots.disabled = !signup.checked; });
     const boxes = state.data.kids.map((k) => {
       const cb = h("input", { type: "checkbox", value: k.username, checked: (v.assignees || []).includes(k.username) });
       return { cb, el: h("label", {}, cb, k.name) };
@@ -381,6 +387,7 @@
             e.preventDefault();
             const body = { op: t ? "update" : "add", id: t ? t.id : undefined, area: area.value, title: title.value, desc: desc.value,
               start: start.value, end: end.value, status: status.value, priority: priority.value, key: key.checked,
+              spots: signup.checked ? Math.max(1, parseInt(spots.value, 10) || 1) : 0,
               assignees: boxes.concat(parentBoxes).filter((b) => b.cb.checked).map((b) => b.cb.value) };
             act("pm_task", body, (res) => {
               state.data.tasks = res.tasks; state.edit = null;
@@ -401,6 +408,8 @@
           h("div", { class: "wide" }, h("div", { class: "fll-sub" }, "Who is working on it"), h("div", { class: "pm-people" }, boxes.map((b) => b.el))),
           h("div", { class: "wide" }, h("div", { class: "fll-sub" }, "Parents (they get an email and see it in Team Corner → Tasks)"),
             h("div", { class: "pm-people" }, parentBoxes.map((b) => b.el))),
+          h("div", { class: "wide pm-inline" }, h("label", { class: "pm-inline" }, signup, " Parents can sign up for this task – spots: "), spots,
+            h("span", { class: "fll-muted small" }, " (at least 1; families take a spot in Team Corner → Tasks)")),
           h("button", { class: "btn primary fll-small-btn", type: "submit" }, icon("fa-floppy-disk"), t ? " Save" : " Add task"),
           h("button", { class: "fll-tool-btn", type: "button", onclick: close }, "Cancel"))));
   }
