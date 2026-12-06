@@ -118,3 +118,36 @@ document.querySelectorAll('[data-embed]').forEach(box => {
     open.href = tab.dataset.src;
   }));
 });
+
+// Installable app (every page): service worker, "Install app" buttons, app-mode tweaks
+(function () {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone) {
+    document.documentElement.classList.add('is-app');
+    document.querySelectorAll('a.brand').forEach(a => { a.href = '/app.html'; });
+  }
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+  }
+  let deferred = null;
+  const buttons = () => document.querySelectorAll('[data-install]');
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferred = e;
+    buttons().forEach(b => { b.hidden = false; });
+  });
+  buttons().forEach(b => b.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    buttons().forEach(x => { x.hidden = true; });
+  }));
+  window.addEventListener('appinstalled', () => { buttons().forEach(x => { x.hidden = true; }); });
+  // Install page: put the steps for this device first.
+  const ua = navigator.userAgent;
+  const os = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios'
+    : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : 'windows';
+  const card = document.querySelector('.step-card[data-os="' + os + '"]');
+  if (card) { card.classList.add('mine'); card.parentNode.prepend(card); }
+})();

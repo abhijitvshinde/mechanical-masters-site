@@ -12,11 +12,17 @@
   <link rel="stylesheet" href="fll.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script>document.documentElement.classList.add('js');</script>
-  <meta name="theme-color" content="#05070f">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/app.webmanifest">
+  <meta name="theme-color" content="#071a2c">
+  <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mech Masters">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 
 <body>
@@ -258,5 +264,6 @@
   <script src="game.js"></script>
   <script src="fll-missions.js"></script>
   <script src="fll-lab.js"></script>
+<script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
 </body>
 </html>

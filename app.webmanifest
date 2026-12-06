@@ -1,0 +1,22 @@
+{
+  "id": "/app.html",
+  "name": "Mechanical Masters",
+  "short_name": "Mech Masters",
+  "description": "FIRST LEGO League team #67741: team chat, sessions and volunteering, robot games and tools.",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071a2c",
+  "theme_color": "#071a2c",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Team Chat", "url": "/apps/fll-chat.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Team Corner", "url": "/apps/fll-team.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Robot Tools", "url": "/robot-tools.html", "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

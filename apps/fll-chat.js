@@ -913,7 +913,7 @@
 
   async function swReg() {
     if (!pushSupported()) return null;
-    try { return await navigator.serviceWorker.register("chat-sw.js"); } catch (e) { return null; }
+    try { return await navigator.serviceWorker.register("/sw.js"); } catch (e) { return null; }
   }
 
   async function loadPush() {

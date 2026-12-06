@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get the app | Mechanical Masters #67741</title>
+<meta name="description" content="Install the free Mechanical Masters team app on iPhone, iPad, Android, Windows, Mac or Chromebook: team chat, sessions and volunteering, robot tools and games.">
+<link rel="canonical" href="https://www.mechanicalmasters67741.com/install.html">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#071a2c">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mech Masters">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+.app-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.app-tile{display:flex;gap:14px;align-items:center;padding:18px;border-radius:var(--radius);background:var(--card2);border:1px solid var(--line);
+  color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.app-tile:hover{transform:translateY(-2px);border-color:var(--lime)}
+.app-tile .ic{flex:0 0 52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:rgba(166,226,46,.14)}
+.app-tile b{display:block;font-size:1.1rem}
+.app-tile span{color:var(--muted);font-size:.92rem;line-height:1.35}
+.install-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px;border-radius:var(--radius);background:rgba(166,226,46,.1);
+  border:1px solid rgba(166,226,46,.35);margin:0 0 22px}
+.install-bar p{margin:0;flex:1 1 240px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.step-card{padding:20px;border-radius:var(--radius);background:var(--card2);border:1px solid var(--line)}
+.step-card.mine{border-color:var(--lime);box-shadow:0 0 0 2px rgba(166,226,46,.25)}
+.step-card h3{display:flex;gap:10px;align-items:center}
+.step-card ol{margin:.4em 0 0;padding-left:1.2em}
+.step-card li{margin:.35em 0}
+.k{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);font-size:.92em}
+[data-installed-only]{display:none}
+html.is-app [data-installed-only]{display:block}
+html.is-app [data-hide-in-app]{display:none !important}
+</style>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="Mechanical Masters home">
+    <span class="brand-mark">MM</span>
+    <span class="brand-text">Mechanical Masters <small>#67741</small></span>
+  </a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+  <nav id="nav-links" class="nav-links">
+    <a href="./">Home</a>
+    <a href="games.html">Games</a>
+    <a href="robot-tools.html">Robot Tools</a>
+    <a href="team-hub.html">Team Hub</a>
+    <a href="/chat">Team Chat</a>
+    <a href="fundraising.html">Fundraising</a>
+    <a href="install.html" aria-current="page" data-hide-in-app>Get the app</a>
+    <a class="nav-cta" href="fundraising.html#give">Support us</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-hero">
+  <p class="kicker">Free app</p>
+  <h1>Get the <span class="lime">Mechanical Masters</span> app</h1>
+  <p class="lead">Install the team app on any phone, tablet or computer. It's free, there's nothing to download from an app store, and it stays up to date by itself.
+  You get an app icon, a full-screen window, and Team Chat notifications.</p>
+</section>
+<section class="section" style="padding-top:8px">
+  <div class="install-bar" data-hide-in-app>
+    <p id="installNote"><b>One tap install</b> works in Chrome and Edge on Android, Windows, Mac and Chromebook.</p>
+    <button class="btn btn-lime" type="button" data-install hidden>Install app</button>
+  </div>
+  <div class="install-bar" data-installed-only><p>✅ You're using the installed app. Turn on notifications in <a href="/apps/fll-chat.html">Team Chat</a> with the 🔔 bell.</p></div>
+  <div class="steps">
+    <div class="step-card" data-os="ios"><h3>📱 iPhone &amp; iPad</h3><ol>
+      <li>Open <b>mechanicalmasters67741.com</b> in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button <span class="k">⬆︎</span> (bottom on iPhone, top on iPad).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Open <b>Mech Masters</b> from your Home Screen. For notifications, open Team Chat in the app and tap 🔔.</li></ol></div>
+    <div class="step-card" data-os="android"><h3>🤖 Android</h3><ol>
+      <li>Open the site in <b>Chrome</b>.</li>
+      <li>Tap <b>Install app</b> above, or the menu <span class="k">⋮</span> → <b>Install app</b> (or <b>Add to Home screen</b>).</li>
+      <li>Find <b>Mech Masters</b> in your apps.</li></ol></div>
+    <div class="step-card" data-os="windows"><h3>💻 Windows &amp; Chromebook</h3><ol>
+      <li>Open the site in <b>Edge</b> or <b>Chrome</b>.</li>
+      <li>Click <b>Install app</b> above, or the install icon <span class="k">⊕</span> at the right of the address bar.</li>
+      <li>It appears in the Start menu / launcher; you can pin it to the taskbar.</li></ol></div>
+    <div class="step-card" data-os="mac"><h3>🍎 Mac</h3><ol>
+      <li><b>Chrome or Edge:</b> click the install icon <span class="k">⊕</span> in the address bar.</li>
+      <li><b>Safari:</b> menu <b>File → Add to Dock</b>.</li>
+      <li>Open it from the Dock or Launchpad.</li></ol></div>
+  </div>
+  <p class="lead" style="margin-top:28px">Logins stay private: log in with your own FLL login inside Team Chat or Team Corner. To remove the app, delete it like any other app.</p>
+</section>
+</main>
+
+<footer class="footer">
+  <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
+  <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
+</footer>
+<script src="script.js?v=5"></script>
+</body>
+</html>

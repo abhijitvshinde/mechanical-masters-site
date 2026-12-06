@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're offline | Mechanical Masters</title>
+<meta name="description" content="You're offline.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#071a2c">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mech Masters">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="Mechanical Masters home">
+    <span class="brand-mark">MM</span>
+    <span class="brand-text">Mechanical Masters <small>#67741</small></span>
+  </a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+  <nav id="nav-links" class="nav-links">
+    <a href="./">Home</a>
+    <a href="games.html">Games</a>
+    <a href="robot-tools.html">Robot Tools</a>
+    <a href="team-hub.html">Team Hub</a>
+    <a href="/chat">Team Chat</a>
+    <a href="fundraising.html">Fundraising</a>
+    <a href="install.html" data-hide-in-app>Get the app</a>
+    <a class="nav-cta" href="fundraising.html#give">Support us</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-hero">
+  <p class="kicker">No connection</p>
+  <h1>You're <span class="lime">offline</span></h1>
+  <p class="lead">The team app needs the internet to load chats, sessions and sign-ups. Check your Wi-Fi or data, then try again.</p>
+  <p><button class="btn btn-lime" type="button" onclick="location.reload()">Try again</button></p>
+</section>
+</main>
+
+<footer class="footer">
+  <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
+  <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
+</footer>
+<script src="script.js?v=5"></script>
+</body>
+</html>

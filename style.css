@@ -269,3 +269,5 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
 .embed-frame{display:block;width:100%;min-height:560px;border:0;background:#fff}
 .embed-note{color:var(--muted);font-size:.88rem;margin:10px 4px 0}
 @media (max-width:600px){.embed-frame{height:75vh!important}}
+
+html.is-app [data-hide-in-app]{display:none !important}

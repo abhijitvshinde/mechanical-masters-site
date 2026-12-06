@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mechanical Masters app</title>
+<meta name="description" content="Mechanical Masters FLL team app: team chat, sessions, volunteering, robot tools and games.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#071a2c">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mech Masters">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+.app-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.app-tile{display:flex;gap:14px;align-items:center;padding:18px;border-radius:var(--radius);background:var(--card2);border:1px solid var(--line);
+  color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.app-tile:hover{transform:translateY(-2px);border-color:var(--lime)}
+.app-tile .ic{flex:0 0 52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:rgba(166,226,46,.14)}
+.app-tile b{display:block;font-size:1.1rem}
+.app-tile span{color:var(--muted);font-size:.92rem;line-height:1.35}
+.install-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px;border-radius:var(--radius);background:rgba(166,226,46,.1);
+  border:1px solid rgba(166,226,46,.35);margin:0 0 22px}
+.install-bar p{margin:0;flex:1 1 240px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.step-card{padding:20px;border-radius:var(--radius);background:var(--card2);border:1px solid var(--line)}
+.step-card.mine{border-color:var(--lime);box-shadow:0 0 0 2px rgba(166,226,46,.25)}
+.step-card h3{display:flex;gap:10px;align-items:center}
+.step-card ol{margin:.4em 0 0;padding-left:1.2em}
+.step-card li{margin:.35em 0}
+.k{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);font-size:.92em}
+[data-installed-only]{display:none}
+html.is-app [data-installed-only]{display:block}
+html.is-app [data-hide-in-app]{display:none !important}
+</style>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="Mechanical Masters home">
+    <span class="brand-mark">MM</span>
+    <span class="brand-text">Mechanical Masters <small>#67741</small></span>
+  </a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+  <nav id="nav-links" class="nav-links">
+    <a href="./">Home</a>
+    <a href="games.html">Games</a>
+    <a href="robot-tools.html">Robot Tools</a>
+    <a href="team-hub.html">Team Hub</a>
+    <a href="/chat">Team Chat</a>
+    <a href="fundraising.html">Fundraising</a>
+    <a href="install.html" data-hide-in-app>Get the app</a>
+    <a class="nav-cta" href="fundraising.html#give">Support us</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-hero">
+  <p class="kicker">Mechanical Masters #67741</p>
+  <h1>Team <span class="lime">app</span></h1>
+  <p class="lead">Everything for the team in one place. Log in with your FLL login inside Team Chat or Team Corner.</p>
+</section>
+<section class="section" style="padding-top:8px">
+  <div class="install-bar" data-hide-in-app>
+    <p><b>Install this app</b> on your phone, iPad or computer: it gets its own icon and can send Team Chat notifications.</p>
+    <button class="btn btn-lime" type="button" data-install hidden>Install app</button>
+    <a class="btn btn-ghost" href="install.html">How to install</a>
+  </div>
+  <div class="app-tiles">
+    <a class="app-tile" href="/apps/fll-chat.html"><span class="ic" aria-hidden="true">💬</span><div><b>Team Chat</b><span>Channels, group chats and announcements</span></div></a>
+    <a class="app-tile" href="/apps/fll-team.html"><span class="ic" aria-hidden="true">📅</span><div><b>Team Corner</b><span>Sessions, can your child come, volunteering, vacations</span></div></a>
+    <a class="app-tile" href="team-hub.html"><span class="ic" aria-hidden="true">🗂️</span><div><b>Team Hub</b><span>Project board, tasks and the team calendar</span></div></a>
+    <a class="app-tile" href="robot-tools.html"><span class="ic" aria-hidden="true">🤖</span><div><b>Robot Tools</b><span>Scorer, match timer, strategy planner, rubrics</span></div></a>
+    <a class="app-tile" href="games.html"><span class="ic" aria-hidden="true">🎮</span><div><b>Games</b><span>Pybricks Robot Lab and Attachment Lab</span></div></a>
+    <a class="app-tile" href="fundraising.html"><span class="ic" aria-hidden="true">💚</span><div><b>Fundraising</b><span>Sponsor or donate to the team</span></div></a>
+    <a class="app-tile" href="./"><span class="ic" aria-hidden="true">🏠</span><div><b>Team website</b><span>Our story, team members and showcase</span></div></a>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
+  <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
+</footer>
+<script src="script.js?v=5"></script>
+</body>
+</html>
