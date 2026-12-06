@@ -315,7 +315,7 @@
     return h("div", { class: "team-tabs", role: "tablist" },
       list.map(([id, label, ic]) => h("button", {
         class: "team-tab", type: "button", role: "tab", "aria-selected": state.tab === id ? "true" : "false",
-        onclick: () => { state.tab = id; state.msg = ""; if (id === "hours") state.hours = null; render(); }
+        onclick: () => { state.tab = id; state.msg = ""; if (id === "hours") state.hours = null; if (id === "tasks") state.pm = null; render(); }
       }, icon(ic), " ", label)));
   }
 
@@ -396,6 +396,47 @@
       a.note ? " · " + a.note : "", " ",
       h("span", { class: "fll-muted small" }, "(added by ", who(a, myParents()), ") "),
       h("button", { class: "fll-link-btn", type: "button", onclick: () => onRemove(a) }, "remove"))));
+  }
+
+  // Parent: Project Board tasks assigned to this child's parents ("parent:<kid>").
+  const TASK_STATUS = [["not_started", "Not started"], ["in_progress", "In progress"], ["blocked", "Stuck"], ["done", "Done"]];
+  function viewParentTasks() {
+    const card = h("div", { class: "fll-card" }, h("h3", {}, icon("fa-list-check"), " Tasks for ", state.user.name, "'s parents"));
+    if (!state.pm) {
+      card.append(h("p", { class: "fll-muted" }, "Loading…"));
+      api("pm").then((r) => { state.pm = r; render(); }).catch((e) => { state.pm = { tasks: [], error: e.message }; render(); });
+      return card;
+    }
+    const me = "parent:" + state.user.username;
+    const mine = (state.pm.tasks || []).filter((t) => (t.assignees || []).includes(me) && t.status !== "abandoned");
+    const open = mine.filter((t) => t.status !== "done");
+    card.append(h("p", { class: "fll-muted" }, open.length
+      ? "The coach or team leads asked your family to help with " + open.length + " task" + (open.length === 1 ? "" : "s") + ". Update the status as you go; add a note if you need anything."
+      : "No open tasks for your family right now. Thank you for helping the team!"));
+    if (state.pm.error) card.append(h("p", { class: "fll-msg" }, state.pm.error));
+    const day = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    for (const t of mine) {
+      const late = t.status !== "done" && t.end < today();
+      const status = h("select", { disabled: isSelf(), onchange: (e) => act("pm_task", { op: "status", id: t.id, status: e.target.value },
+        (r) => { state.pm.tasks = r.tasks; state.msg = "Saved."; }) },
+        TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: t.status === v }, l)));
+      const note = h("input", { type: "text", maxlength: "300", placeholder: "Add a note for the team (optional)" });
+      card.append(h("div", { class: "team-meeting" },
+        h("div", { style: "flex:1 1 260px" },
+          h("div", { class: "ev-name" }, t.code ? t.code + " · " : "", (state.pm.areas || {})[t.area] || ""),
+          h("div", { class: "when" }, t.title, t.status === "done" ? h("span", { class: "badge scheduled" }, "Done") : late ? h("span", { class: "badge cancelled" }, "Overdue") : null),
+          h("div", { class: "where" }, "Due ", day(t.end), t.start !== t.end ? " (start " + day(t.start) + ")" : ""),
+          t.desc ? h("div", { class: "where" }, t.desc) : null,
+          (t.notes || []).slice(-3).map((n) => h("div", { class: "by" }, n.by, ": ", n.text))),
+        h("div", { class: "team-form" }, h("label", {}, "Status", status),
+          isSelf() ? null : h("form", { class: "team-form", onsubmit: (e) => {
+            e.preventDefault();
+            if (!note.value.trim()) return;
+            act("pm_task", { op: "note", id: t.id, text: note.value }, (r) => { state.pm.tasks = r.tasks; state.msg = "Note added."; });
+          } }, note, h("button", { class: "fll-tool-btn", type: "submit" }, icon("fa-comment"), " Add note")))));
+    }
+    if (isSelf()) card.append(h("p", { class: "fll-muted small" }, "Parents update these: tap “change” at the top and pick Mother or Father."));
+    return card;
   }
 
   function viewParentAway() {
@@ -1178,10 +1219,11 @@
     } else {
       const captain = !!state.data.captain;
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
-        ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"], ["email", "Email updates", "fa-envelope"]]
+        ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"], ["tasks", "Tasks", "fa-list-check"],
+        ["email", "Email updates", "fa-envelope"]]
         .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"]] : [])));
       const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()),
-        email: viewParentEmail };
+        email: viewParentEmail, tasks: viewParentTasks };
       if (captain) views.plan = () => viewCoachPlan(true);
       root.append((views[state.tab] || viewParentMeetings)());
     }

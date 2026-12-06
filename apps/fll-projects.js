@@ -109,12 +109,15 @@
     return left + "–" + right + (isBreak(w) || isBreak(end) ? " · break" : "");
   }
 
-  const kidName = (u) => ((state.data.kids.find((k) => k.username === u) || {}).name) || u;
+  // "parent:<kid>" assignees are that child's parents (they see the task in Team Corner → Tasks).
+  const kidName = (u) => u.startsWith("parent:") ? kidName(u.slice(7)) + "'s parents"
+    : ((state.data.kids.find((k) => k.username === u) || {}).name) || u;
   const postsOf = (u) => state.data.posts.filter((p) => p.username === u);
   const rights = () => state.data.me.rights;
   const canEditArea = (area) => rights().areas.includes(area);
   const isOverdue = (t) => t.end < today() && t.status !== "done" && t.status !== "abandoned";
-  const canSetStatus = (t) => canEditArea(t.area) || (t.assignees || []).includes(state.data.me.username);
+  const canSetStatus = (t) => canEditArea(t.area) || (t.assignees || []).includes(state.data.me.username) ||
+    (t.assignees || []).includes("parent:" + state.data.me.username);
   const statusPill = (id) => { const s = statusOf(id); return h("span", { class: "pill st-" + s.id }, icon(s.icon), " ", s.label); };
   const areaTag = (a) => h("span", { class: "area-tag", style: "color:" + AREA_COLORS[a] + ";border-color:" + AREA_COLORS[a] }, AREA_SHORT[a] || a);
 
@@ -363,6 +366,10 @@
       const cb = h("input", { type: "checkbox", value: k.username, checked: (v.assignees || []).includes(k.username) });
       return { cb, el: h("label", {}, cb, k.name) };
     });
+    const parentBoxes = state.data.kids.map((k) => {
+      const cb = h("input", { type: "checkbox", value: "parent:" + k.username, checked: (v.assignees || []).includes("parent:" + k.username) });
+      return { cb, el: h("label", {}, cb, k.name + "'s parents") };
+    });
     const close = () => { state.edit = null; state.msg = ""; render(); };
     return h("div", { class: "pm-modal", onclick: (e) => { if (e.target.classList.contains("pm-modal")) close(); } },
       h("div", { class: "fll-card" },
@@ -374,8 +381,16 @@
             e.preventDefault();
             const body = { op: t ? "update" : "add", id: t ? t.id : undefined, area: area.value, title: title.value, desc: desc.value,
               start: start.value, end: end.value, status: status.value, priority: priority.value, key: key.checked,
-              assignees: boxes.filter((b) => b.cb.checked).map((b) => b.cb.value) };
-            act("pm_task", body, (res) => { state.data.tasks = res.tasks; state.edit = null; });
+              assignees: boxes.concat(parentBoxes).filter((b) => b.cb.checked).map((b) => b.cb.value) };
+            act("pm_task", body, (res) => {
+              state.data.tasks = res.tasks; state.edit = null;
+              const em = res.emailed;
+              if (em) {
+                state.notice = em.error ? "Saved. Email to the family wasn't sent: " + em.error
+                  : "Saved and emailed " + em.sent + " parent address" + (em.sent === 1 ? "" : "es") + "." +
+                    (em.noEmail && em.noEmail.length ? " No email linked yet for: " + em.noEmail.join(", ") + " (they'll still see it in Team Corner)." : "");
+              }
+            });
           }
         },
           h("label", {}, "Area", area), h("label", { class: "wide" }, "Task", title),
@@ -384,6 +399,8 @@
           h("label", {}, "Status", status), h("label", {}, "Priority", priority),
           h("label", { class: "pm-inline" }, key, " ★ Key task"),
           h("div", { class: "wide" }, h("div", { class: "fll-sub" }, "Who is working on it"), h("div", { class: "pm-people" }, boxes.map((b) => b.el))),
+          h("div", { class: "wide" }, h("div", { class: "fll-sub" }, "Parents (they get an email and see it in Team Corner → Tasks)"),
+            h("div", { class: "pm-people" }, parentBoxes.map((b) => b.el))),
           h("button", { class: "btn primary fll-small-btn", type: "submit" }, icon("fa-floppy-disk"), t ? " Save" : " Add task"),
           h("button", { class: "fll-tool-btn", type: "button", onclick: close }, "Cancel"))));
   }
@@ -543,6 +560,10 @@
     }
     root.append(header());
     if (state.msg && !state.edit && !state.open) root.append(h("p", { class: "fll-note warn", role: "alert" }, icon("fa-circle-exclamation"), " ", state.msg));
+    if (state.notice) {
+      root.append(h("p", { class: "fll-note", role: "status" }, icon("fa-envelope"), " ", state.notice));
+      state.notice = "";
+    }
     root.append(tabs());
     root.append(({ board: viewBoard, list: () => viewList(), gantt: viewGantt, mine: viewMine, posts: viewPosts }[state.tab] || viewBoard)());
     if (state.edit) {
