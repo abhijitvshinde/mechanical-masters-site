@@ -838,6 +838,128 @@
     return card;
   }
 
+  /* ---------- meeting agenda (coach, Captain, Vice Captain) ---------- */
+
+  // Bold "sans-serif" letters (𝗔𝗕𝗖) like the team's WhatsApp-style agenda headings.
+  function boldText(s) {
+    return [...s].map((ch) => {
+      const c = ch.codePointAt(0);
+      if (c >= 65 && c <= 90) return String.fromCodePoint(0x1D5D4 + c - 65);
+      if (c >= 97 && c <= 122) return String.fromCodePoint(0x1D5EE + c - 97);
+      if (c >= 48 && c <= 57) return String.fromCodePoint(0x1D7EC + c - 48);
+      return ch;
+    }).join("");
+  }
+  const AGENDA_DEFAULTS = {
+    agenda: "⏰ First 10 Minutes: Team Discussion\n\n⏰ Next 2 Hours – Assigned Groups\n\nRobot: Aarush • Aditi • Aaron • Mayank\n\n" +
+      "Sorting: Akshar • Saanvi • Parinitha • Manasvi\n\n⏰ Last 2 Hours: The coach will let us know.",
+    bring: "💻 Computer/Device\n🔌 CHARGER\n📓 Notebook\n✏️ Pens/Pencils\n💧 Water Bottle\n💪 GOOD + POSITIVE ATTITUDE!",
+    reminders: "✅ Check the team website\n🤖 Make sure your robot is charged\n🧹 Clean your area before leaving\n🎒 TAKE ALL YOUR BELONGINGS!",
+    website: "📌 **Team Corner**\n\n- Mark the days your child will be absent.\n- Check the calendar for meetings posted by the Coach, Captain, or Vice Captain.\n" +
+      "- Parent volunteers are needed!\n\n📋 **PROJECT BOARD – VERY IMPORTANT!**\n\n- Shows **ALL tasks** your child must complete throughout the week.\n" +
+      "- Students MUST check their assigned tasks.\n- Stay on top of responsibilities and communicate if you need help.\n- Parents should check the Project Board too!\n" +
+      "💬 **Team Chat**\n\n- CHECK 2 TIMES A DAY!\n\n🌐 https://www.mechanicalmasters67741.com",
+    forms: "All students MUST complete BOTH forms:\n\n1. https://forms.gle/QPUmyK66ZXiQgvfL9\n\n2. https://forms.gle/EpwP7pEoLt6bvy127\n\n" +
+      "🚨 **MAKE SURE BOTH FORMS ARE COMPLETED!** 🚨",
+    closing: "🏆 **LET'S STAY ORGANIZED, COMMUNICATE, AND MAKE THIS {DAY} PRODUCTIVE!** 🤖💪"
+  };
+  const AGENDA_LABELS = [["agenda", "Meeting agenda (groups & timing)"], ["bring", "What to bring"], ["reminders", "Important reminders"],
+    ["website", "Team website – parents & students"], ["forms", "Student forms"], ["closing", "Closing line"]];
+
+  function agendaCompose(a) {
+    const m = (state.data.meetings || []).find((x) => x.id === a.meetingId);
+    const dayName = m ? new Date(m.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" }).toUpperCase() : "TEAM";
+    const t12 = (t) => { if (!t) return ""; const [hh, mm] = t.split(":").map(Number); return ((hh + 11) % 12 + 1) + "." + String(mm).padStart(2, "0") + " " + (hh < 12 ? "AM" : "PM"); };
+    const s = a.sections;
+    const parts = ["📢🤖 " + boldText("MECHANICAL MASTERS – " + dayName + " TEAM AGENDA") + " 🏆", ""];
+    if (m) {
+      parts.push("", "📅 " + boldText("THIS " + dayName),
+        new Date(m.date + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) +
+          (m.start ? "\nTime - " + t12(m.start) + (m.end ? " to " + t12(m.end) : "") : "") + (m.place ? "\nPlace - " + m.place : ""));
+    }
+    const sec = (emoji, title, body) => { if (body && body.trim()) parts.push("", emoji + " " + boldText(title), "", body.trim()); };
+    sec("🗓️", "MEETING AGENDA", s.agenda);
+    sec("🎒", "WHAT TO BRING", s.bring);
+    sec("⚠️", "IMPORTANT REMINDERS", s.reminders);
+    sec("🌐", "TEAM WEBSITE – PARENTS & STUDENTS", s.website);
+    sec("📝", "STUDENT FORMS – MUST COMPLETE!", s.forms);
+    if (s.closing && s.closing.trim()) parts.push("", "---", "", s.closing.trim().replace(/\{DAY\}/g, dayName));
+    return parts.join("\n");
+  }
+
+  function viewAgenda() {
+    const card = h("div", { class: "fll-card" }, h("h3", {}, icon("fa-bullhorn"), " Meeting agenda"));
+    if (!state.agenda) {
+      card.append(h("p", { class: "fll-muted" }, "Loading…"));
+      api("agenda_state").then((r) => {
+        const upcoming = visibleMeetings(false).filter((m) => m.status !== "cancelled");
+        state.agenda = { info: r, meetingId: (upcoming.find((m) => m.status === "scheduled") || upcoming[0] || {}).id || "",
+          sections: Object.assign({}, AGENDA_DEFAULTS, r.sections || {}), text: null, email: true, post: true };
+        render();
+      }).catch((e) => { card.append(h("p", { class: "fll-msg" }, e.message)); });
+      return card;
+    }
+    const a = state.agenda;
+    if (a.text === null) a.text = agendaCompose(a);
+    const upcoming = visibleMeetings(false).filter((m) => m.status !== "cancelled");
+    const regen = () => { a.text = agendaCompose(a); render(); };
+    card.append(h("p", { class: "fll-muted" }, "Pick the session, adjust the sections (they're remembered for next week), then check the full message below. " +
+      "You can edit it freely before sending. It's emailed to all parents and/or posted in Team Chat #announcements."));
+    const sel = h("select", { onchange: (e) => { a.meetingId = e.target.value; regen(); } },
+      h("option", { value: "" }, "— no specific session —"),
+      upcoming.map((m) => h("option", { value: m.id, selected: a.meetingId === m.id }, niceDate(m.date) + (m.start ? ", " + niceTime(m.start) : "") +
+        " · " + eventName(m) + (m.status === "scheduled" ? "" : " (proposed)"))));
+    card.append(h("label", { class: "agenda-field" }, "Session", sel));
+    const secs = h("details", { class: "team-emails", open: !!a.secOpen, ontoggle: (e) => { a.secOpen = e.target.open; } },
+      h("summary", {}, icon("fa-list"), " Sections (edit, then “Update draft”)"));
+    for (const [key, label] of AGENDA_LABELS) {
+      const ta = h("textarea", { rows: String(Math.min(12, Math.max(3, (a.sections[key] || "").split("\n").length + 1))), class: "agenda-ta" });
+      ta.value = a.sections[key] || "";
+      ta.addEventListener("input", () => { a.sections[key] = ta.value; });
+      const extra = key === "forms" && a.info.forms.length ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => {
+        const n = (a.sections.forms.match(/^\d+\./gm) || []).length;
+        a.sections.forms = a.sections.forms.trim() + "\n\n" + a.info.forms.map((f, i) => (n + i + 1) + ". " + f.title + ": " + f.url).join("\n\n");
+        regen();
+      } }, icon("fa-plus"), " Add open Team Forms") : null;
+      secs.append(h("label", { class: "agenda-field" }, label, ta), extra);
+    }
+    secs.append(h("div", { class: "team-form" },
+      h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => { regen(); act("agenda_send", { op: "save", sections: a.sections }); } },
+        icon("fa-rotate"), " Update draft"),
+      h("button", { class: "fll-tool-btn", type: "button", onclick: () => { if (confirm("Reset all sections to the original template?")) { a.sections = Object.assign({}, AGENDA_DEFAULTS); regen(); } } },
+        "Reset to template")));
+    card.append(secs);
+    const m = upcoming.find((x) => x.id === a.meetingId);
+    const subjectDefault = "Mechanical Masters – " + (m ? new Date(m.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" }) + " Team Agenda (" + shortDate(m.date) + ")" : "Team Agenda");
+    if (!a.subject || a.autoSubject) { a.subject = subjectDefault; a.autoSubject = true; }
+    const subject = h("input", { type: "text", maxlength: "150", value: a.subject, class: "agenda-subject" });
+    subject.addEventListener("input", () => { a.subject = subject.value; a.autoSubject = false; });
+    const text = h("textarea", { class: "agenda-final", rows: "24" });
+    text.value = a.text;
+    text.addEventListener("input", () => { a.text = text.value; });
+    const em = h("input", { type: "checkbox", checked: a.email, onchange: (e) => { a.email = e.target.checked; } });
+    const po = h("input", { type: "checkbox", checked: a.post, onchange: (e) => { a.post = e.target.checked; } });
+    card.append(h("h4", { class: "team-sub" }, "Message (edit anything before sending)"),
+      h("label", { class: "agenda-field" }, "Email subject", subject), text,
+      h("div", { class: "team-form" },
+        h("label", { class: "fll-muted small" }, em, " Email all parents (" + a.info.parents + ")"),
+        h("label", { class: "fll-muted small" }, po, " Post in Team Chat #announcements"),
+        h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => {
+          if (!a.email && !a.post) { state.msg = "Pick email, Team Chat, or both."; render(); return; }
+          const where = [a.email ? "email all parents" : "", a.post ? "post in #announcements" : ""].filter(Boolean).join(" and ");
+          if (!confirm("Send this agenda now? It will " + where + ".")) return;
+          act("agenda_send", { op: "send", sections: a.sections, subject: a.subject, text: a.text, email: a.email, post: a.post }, (r) => {
+            const bits = [];
+            if (r.email) bits.push(r.email.error ? "email not sent (" + r.email.error + ")" : "emailed " + r.email.sent + " parents");
+            if (r.post) bits.push(r.post.error ? "not posted (" + r.post.error + ")" : "posted in #announcements");
+            state.msg = "Agenda sent: " + bits.join(", ") + ".";
+            a.info.last = { at: Math.floor(Date.now() / 1000), by: state.user.name, subject: a.subject };
+          });
+        } }, icon("fa-paper-plane"), " Send agenda")),
+      a.info.last ? h("p", { class: "fll-muted small" }, "Last sent " + new Date(a.info.last.at * 1000).toLocaleString() + " by " + a.info.last.by + ": “" + a.info.last.subject + "”") : null);
+    return card;
+  }
+
   // Coach "Reminders" tab: parent email list (with each parent's child) and the reminder email.
   function viewCoachReminders() {
     state.emailsOpen = state.emailsOpen === undefined ? true : state.emailsOpen;
@@ -1207,9 +1329,10 @@
     if (state.user.role === "coach") {
       root.append(tabs([["calendar", "Calendar", "fa-calendar-days"], ["plan", "Plan meetings", "fa-calendar-plus"],
         ["grid", "Availability", "fa-table-cells"], ["away", "Time away", "fa-plane"], ["mentors", "Mentors", "fa-user-tie"],
-        ["hours", "Mentor hours", "fa-clock"], ["volunteers", "Volunteers", "fa-handshake-angle"], ["reminders", "Reminders", "fa-bell"]]));
+        ["hours", "Mentor hours", "fa-clock"], ["volunteers", "Volunteers", "fa-handshake-angle"], ["reminders", "Reminders", "fa-bell"],
+        ["agenda", "Agenda", "fa-bullhorn"]]));
       const views = { calendar: () => viewCalendar(), plan: viewCoachPlan, grid: viewCoachGrid, away: viewCoachAway, mentors: viewCoachMentors,
-        hours: viewHours, volunteers: () => viewVolunteers(false), reminders: viewCoachReminders };
+        hours: viewHours, volunteers: () => viewVolunteers(false), reminders: viewCoachReminders, agenda: viewAgenda };
       root.append((views[state.tab] || viewCoachPlan)());
     } else if (state.user.role === "mentor") {
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
@@ -1221,10 +1344,10 @@
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
         ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"], ["tasks", "Tasks", "fa-list-check"],
         ["email", "Email updates", "fa-envelope"]]
-        .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"]] : [])));
+        .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"], ["agenda", "Agenda", "fa-bullhorn"]] : [])));
       const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()),
         email: viewParentEmail, tasks: viewParentTasks };
-      if (captain) views.plan = () => viewCoachPlan(true);
+      if (captain) { views.plan = () => viewCoachPlan(true); views.agenda = viewAgenda; }
       root.append((views[state.tab] || viewParentMeetings)());
     }
   }
