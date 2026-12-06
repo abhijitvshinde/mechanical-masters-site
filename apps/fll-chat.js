@@ -614,7 +614,7 @@
     outreach: "Outreach", competition: "Competition", other: "Other activity" };
 
   function composer(where, c) {
-    const kidReadonly = c.readonly && state.me.role === "kid" && where === "main";
+    const kidReadonly = c.readonly && state.me.role === "kid" && where === "main" && !(c.posters || []).includes(state.me.u);
     if (kidReadonly) {
       return h("div", { class: "chat-compose locked" }, icon("fa-bullhorn"),
         " Only the coach and mentors post in #" + c.name + ". You can react and reply in threads.");
@@ -1066,7 +1066,10 @@
       h("label", { class: "chat-check" }, ro, " Only coach & mentors post"),
       h("button", { class: "btn primary fll-small-btn", type: "submit" }, icon("fa-plus"), " Add")));
     panel.append(h("div", { class: "chat-admin-list" }, state.channels.map((c) => h("div", { class: "chat-admin-row" },
-      h("span", {}, "#" + c.name, c.readonly ? " (announcements)" : ""),
+      h("span", {}, "#" + c.name, c.readonly ? " (announcements)" : "",
+        c.readonly && (c.posters || []).length ? h("small", { class: "fll-muted" }, " · also posting: " + c.posters.map(nameOf).join(", ")) : null),
+      c.readonly ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => { state.postersFor = state.postersFor === c.id ? null : c.id; renderMain(false); } },
+        icon("fa-user-pen"), " Who can post") : null,
       h("button", { class: "fll-tool-btn", type: "button", onclick: async () => {
         const nn = prompt("Channel name", c.name); if (nn === null) return;
         const tt = prompt("Topic", c.topic || ""); if (tt === null) return;
@@ -1076,6 +1079,20 @@
         if (!confirm("Archive #" + c.name + "? It disappears for everyone (messages are kept).")) return;
         if (await act("chat_admin", { op: "archive_channel", id: c.id })) { await sync(); renderMain(false); }
       } }, icon("fa-box-archive"), " Archive")))));
+    const pc = state.postersFor && chanById(state.postersFor);
+    if (pc) {
+      const boxes = state.members.filter((m) => m.role === "kid").map((k) =>
+        h("label", { class: "chat-pick" }, h("input", { type: "checkbox", value: k.u, checked: (pc.posters || []).includes(k.u) }), " ", k.name));
+      panel.append(h("div", { class: "chat-posters" },
+        h("p", { class: "small" }, h("b", {}, "#" + pc.name + ": "), "the coach and mentors can always post. Also allow these students:"),
+        h("div", { class: "chat-pick-list" }, boxes),
+        h("div", { class: "chat-edit-btns", style: "justify-content:flex-start" },
+          h("button", { class: "btn primary fll-small-btn", type: "button", onclick: async () => {
+            const posters = boxes.map((b) => b.querySelector("input")).filter((i) => i.checked).map((i) => i.value);
+            if (await act("chat_admin", { op: "posters", id: pc.id, posters })) { state.postersFor = null; await sync(); flash("Saved."); renderMain(false); }
+          } }, "Save"),
+          h("button", { class: "fll-tool-btn", type: "button", onclick: () => { state.postersFor = null; renderMain(false); } }, "Cancel"))));
+    }
     const kids = state.members.filter((m) => m.role === "kid");
     panel.append(h("p", { class: "fll-muted small" }, "Pause a student's chat (they can still read and react, but not post):"),
       h("div", { class: "chat-admin-list" }, kids.map((k) => {
