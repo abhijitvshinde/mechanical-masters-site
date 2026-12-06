@@ -52,6 +52,30 @@
   const when = (ts) => new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const setUrl = (id) => { try { history.replaceState(null, "", id ? "?f=" + id : location.pathname); } catch (e) { /* ignore */ } };
 
+  // Shareable link to a form (always the team site address).
+  const formLink = (id) => "https://www.mechanicalmasters67741.com/apps/fll-forms.html?f=" + id;
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back below */ }
+    const ta = h("textarea", { style: "position:fixed;left:-9999px;top:0" }); ta.value = text;
+    document.body.append(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  function linkButtons(f) {
+    const copy = h("button", { class: "fll-tool-btn", type: "button", title: formLink(f.id), onclick: async () => {
+      const ok = await copyText(formLink(f.id));
+      copy.replaceChildren(icon(ok ? "fa-check" : "fa-link"), ok ? " Copied!" : " Copy failed");
+      if (!ok) prompt("Copy this link:", formLink(f.id));
+      setTimeout(() => copy.replaceChildren(icon("fa-link"), " Copy link"), 2000);
+    } }, icon("fa-link"), " Copy link");
+    const share = navigator.share ? h("button", { class: "fll-tool-btn", type: "button", title: "Share", onclick: () => {
+      navigator.share({ title: f.title, text: f.title + " – Mechanical Masters form", url: formLink(f.id) }).catch(() => {});
+    } }, icon("fa-share-nodes"), " Share") : null;
+    return [copy, share];
+  }
+
   /* ---------- login ---------- */
   function renderLogin(note) {
     const msg = h("p", { class: "fll-msg", role: "alert" }, note || "");
@@ -100,6 +124,7 @@
             f.closes ? " · answer by " + day(f.closes) : ""),
           f.desc ? h("div", { class: "small" }, f.desc) : null),
         f.answered ? h("span", { class: "form-done" }, icon("fa-circle-check"), " Answered") : null,
+        linkButtons(f),
         h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => openForm(f.id) }, f.answered ? "View / change" : "Fill in")));
     }
     wrap.append(card);
@@ -115,6 +140,7 @@
             h("div", { class: "fll-muted small" }, "by ", f.byName,
               f.responses !== null && f.responses !== undefined ? " · " + f.responses + " response" + (f.responses === 1 ? "" : "s") : "",
               f.byRole === "coach" && state.me.role === "coach" ? (f.shareResults ? " · results shared with captains" : " · results: coach only") : "")),
+          f.status !== "draft" ? linkButtons(f) : null,
           f.canResults ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => openResults(f.id) }, icon("fa-chart-simple"), " Results") : null,
           f.canEdit ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => editForm(f.id) }, icon("fa-pen"), " Edit") : null,
           f.canEdit && f.status !== "draft" ? h("button", { class: "fll-tool-btn", type: "button", onclick: async () => {
@@ -172,7 +198,8 @@
     const prev = state.mine[state.who] || {};
     const card = h("div", { class: "fll-card form-card" }, h("h3", {}, f.title),
       f.desc ? h("p", { class: "form-desc" }, f.desc) : null,
-      h("p", { class: "fll-muted small" }, "For ", AUDIENCE[f.audience] || "everyone", " · by ", f.byName, f.closes ? " · answer by " + day(f.closes) : ""));
+      h("p", { class: "fll-muted small" }, "For ", AUDIENCE[f.audience] || "everyone", " · by ", f.byName, f.closes ? " · answer by " + day(f.closes) : ""),
+      f.status !== "draft" ? h("div", { class: "form-linkbar" }, linkButtons(f)) : null);
     if (!f.open) card.append(h("p", { class: "fll-note warn" }, icon("fa-lock"), " This form is closed."));
     if (state.me.role === "kid") {
       card.append(h("div", { class: "form-who" }, "Answering as: ",
