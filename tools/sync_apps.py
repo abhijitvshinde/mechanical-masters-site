@@ -33,7 +33,10 @@ APP_HEAD = ('<link rel="manifest" href="/app.webmanifest">\n  <meta name="theme-
             '  <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">\n'
             '  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="mobile-web-app-capable" content="yes">\n'
             '  <meta name="apple-mobile-web-app-title" content="Mech Masters">\n'
-            '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n')
+            '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+            # Team-site apps are working tools: use the screen width (the portfolio caps it at 1180px).
+            '  <style>main.section{width:calc(100% - 40px);max-width:1800px}'
+            '@media(max-width:700px){main.section{width:calc(100% - 24px)}}</style>\n')
 # Registers the site-wide worker; removes the old chat-only worker (/apps/ scope) so chat
 # notifications arrive once, from the app.
 APP_SCRIPT = ("<script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;"

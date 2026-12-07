@@ -1,7 +1,7 @@
 :root{
   --bg:#071a2c; --bg2:#0b2238; --card:#123a55; --card2:#0e2c45; --line:#1f5272;
   --text:#e9f1f7; --muted:#a9bccb; --lime:#a6e22e; --amber:#ffc94a; --white:#f4f9fc;
-  --radius:18px; --max:1180px;
+  --radius:18px; --max:1440px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
