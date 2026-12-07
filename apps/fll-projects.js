@@ -167,9 +167,37 @@
       h("button", { class: "fll-tool-btn", type: "button", onclick: logout }, icon("fa-right-from-bracket"), " Log out"));
   }
 
+  // Tasks for parents only: sign-up tasks (spots) and tasks assigned to a family.
+  function viewParentTasks() {
+    const fam = (t) => (t.assignees || []).filter((a) => a.startsWith("parent:"));
+    const list = state.data.tasks.filter((t) => t.spots > 0 || fam(t).length);
+    const open = list.filter((t) => t.status !== "done" && t.status !== "abandoned");
+    const spotsOpen = open.reduce((n, t) => n + Math.max(0, (t.spots || 0) - fam(t).length), 0);
+    const box = h("div", { class: "fll-card" },
+      h("h3", {}, icon("fa-people-roof"), " Parent tasks"),
+      h("p", { class: "fll-muted" }, list.length + " task" + (list.length === 1 ? "" : "s") + " for parents · " + open.length + " open · " +
+        spotsOpen + " sign-up spot" + (spotsOpen === 1 ? "" : "s") + " still free. Parents sign up in Team Corner → Tasks."));
+    if (!list.length) { box.append(h("p", { class: "fll-muted" }, "No parent tasks yet. Add a task and tick “Parents can sign up”, or pick a family under Parents.")); return box; }
+    const rows = list.slice().sort((a, b) => (a.status === "done") - (b.status === "done") || a.end.localeCompare(b.end) || (a.code || "").localeCompare(b.code || ""));
+    box.append(h("div", { class: "pm-ptable-wrap" }, h("table", { class: "pm-ptable" },
+      h("thead", {}, h("tr", {}, ["Task", "Area", "Spots", "Families signed up / assigned", "Status", "Due"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, rows.map((t) => {
+        const f = fam(t);
+        const free = t.spots ? t.spots - f.length : 0;
+        return h("tr", { class: isOverdue(t) ? "late" : "" },
+          h("td", {}, h("button", { type: "button", class: "linklike", onclick: () => { state.open = t.id; render(); } }, (t.code ? t.code + " " : "") + t.title)),
+          h("td", {}, areaTag(t.area)),
+          h("td", {}, t.spots ? h("span", { class: "pm-spots" + (free > 0 ? " open" : " full") }, f.length + " / " + t.spots + (free > 0 ? " · " + free + " open" : " · full")) : "assigned"),
+          h("td", {}, f.length ? f.map(kidName).join(", ") : h("span", { class: "fll-muted" }, "nobody yet")),
+          h("td", {}, statusPill(t.status)),
+          h("td", { class: isOverdue(t) ? "late" : "" }, shortDate(t.end)));
+      })))));
+    return box;
+  }
+
   function tabs() {
     const list = [["board", "Board", "fa-table-columns"], ["list", "List", "fa-list-check"], ["gantt", "Timeline", "fa-chart-gantt"],
-      ["mine", "My tasks", "fa-user-check"], ["posts", "Team posts", "fa-id-badge"]];
+      ["mine", "My tasks", "fa-user-check"], ["parents", "Parent tasks", "fa-people-roof"], ["posts", "Team posts", "fa-id-badge"]];
     return h("div", { class: "pm-tabs", role: "tablist" }, list.map(([id, label, ic]) => h("button", {
       class: "pm-tab", type: "button", role: "tab", "aria-selected": state.tab === id ? "true" : "false",
       onclick: () => { state.tab = id; state.msg = ""; render(); }
@@ -574,7 +602,7 @@
       state.notice = "";
     }
     root.append(tabs());
-    root.append(({ board: viewBoard, list: () => viewList(), gantt: viewGantt, mine: viewMine, posts: viewPosts }[state.tab] || viewBoard)());
+    root.append(({ board: viewBoard, list: () => viewList(), gantt: viewGantt, mine: viewMine, posts: viewPosts, parents: viewParentTasks }[state.tab] || viewBoard)());
     if (state.edit) {
       const t = state.edit === "new" ? null : state.data.tasks.find((x) => x.id === state.edit);
       if (state.edit === "new" || t) root.append(taskForm(t));

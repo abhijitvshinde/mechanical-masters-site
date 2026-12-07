@@ -140,7 +140,17 @@
     .pm-modal{ position:fixed; inset:0; background:rgba(2,6,23,0.75); z-index:50; display:flex; align-items:flex-start; justify-content:center;
       padding:90px 16px 16px; overflow:auto; }
     .pm-modal .fll-card{ width:min(760px, 100%); margin:0; }
-  </style>
+      .pm-ptable-wrap{ overflow-x:auto; }
+    .pm-ptable{ border-collapse:collapse; width:100%; font-size:14px; }
+    .pm-ptable th, .pm-ptable td{ padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+    .pm-ptable th{ color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+    .pm-ptable td.late{ color:#fca5a5; font-weight:700; }
+    .pm-ptable .linklike{ background:none; border:0; color:var(--text); font:inherit; font-weight:700; cursor:pointer; text-align:left; padding:0; }
+    .pm-ptable .linklike:hover{ color:var(--fll-green); text-decoration:underline; }
+    .pm-spots{ display:inline-block; padding:2px 9px; border-radius:999px; font-weight:700; font-size:13px; white-space:nowrap; }
+    .pm-spots.open{ background:rgba(250,204,21,0.16); color:#fde047; }
+    .pm-spots.full{ background:rgba(163,230,53,0.18); color:var(--fll-green); }
+</style>
   <link rel="manifest" href="/app.webmanifest">
   <meta name="theme-color" content="#071a2c">
   <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
@@ -172,7 +182,7 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-projects.js?v=20261206b"></script>
+  <script src="fll-projects.js?v=20261207a"></script>
 <script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
 <script src="/app-nav.js?v=1"></script>
 </body>
