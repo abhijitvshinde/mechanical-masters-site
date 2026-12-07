@@ -930,3 +930,22 @@ button.fll-btn-good{ border:0; }
 /* coach page: Robot Lab programs */
 .coach-code { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: #121722; color: #d6e2f0; font: 12.5px/1.5 ui-monospace, Consolas, monospace; overflow: auto; max-height: 420px; white-space: pre; }
 details.coach-mission summary { cursor: pointer; }
+
+/* ==========================================
+   WIDE SCREENS: use the full page width
+   FLL pages (Team, Coach, Forms, Projects, Chat) were capped at 1180px,
+   leaving ~370px empty on each side at 1920px. Run content to the same
+   left/right edges as the top navbar (7% side padding), capped at 1640px.
+   Never narrower than the original 1180px layout.
+========================================== */
+@media (min-width:1181px){
+  main.team-page,
+  main.coach-page,
+  main.forms-page,
+  main.pm-page,
+  main.chat-page{
+    width:max(min(1180px, calc(100% - 32px)), min(1640px, 86%));
+    margin-left:auto;
+    margin-right:auto;
+  }
+}

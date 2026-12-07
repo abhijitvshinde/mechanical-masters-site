@@ -384,6 +384,11 @@
     if (state.view === "search") return renderSearch(main);
     const c = chanById(state.cur);
     if (!c) { main.replaceChildren(h("p", { class: "fll-muted chat-empty" }, "No channels yet.")); return; }
+    // Keep the reader's place across redraws: stay pinned to the newest message if they
+    // were at the bottom, otherwise keep the same scroll position.
+    const old = document.getElementById("chatList");
+    const wasBottom = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 120;
+    const oldTop = old ? old.scrollTop : 0;
     const list = h("div", { class: "chat-list", id: "chatList" });
     let lastDay = "", prev = null;
     if (!state.msgs.length) list.append(h("div", { class: "chat-empty" }, icon("fa-comments"),
@@ -403,7 +408,7 @@
     if (state.showPins) kids.push(pinsPanel());
     kids.push(list, composerFor("main", c));
     main.replaceChildren(...kids);
-    if (scrollBottom) list.scrollTop = list.scrollHeight;
+    list.scrollTop = scrollBottom || wasBottom ? list.scrollHeight : oldTop;
   }
 
   function pinsPanel() {
@@ -522,9 +527,11 @@
   function photoEl(m) {
     const img = h("img", { class: "chat-photo", alt: "Photo from " + m.name, loading: "lazy" });
     const show = (src) => {
-      const list = img.closest(".chat-list");
-      const atBottom = !list || list.scrollHeight - list.scrollTop - list.clientHeight < 150;
-      img.addEventListener("load", () => { if (list && atBottom) list.scrollTop = list.scrollHeight; }, { once: true });
+      // A photo grows the list when it loads; if the reader was at the newest message, keep them there.
+      img.addEventListener("load", () => {
+        const list = img.closest(".chat-list");
+        if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 150 + img.offsetHeight) list.scrollTop = list.scrollHeight;
+      }, { once: true });
       img.src = src;
     };
     if (imgCache[m.id]) show(imgCache[m.id]);

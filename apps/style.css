@@ -1500,9 +1500,18 @@ footer{
   .home-page .hero,
   .home-page .section,
   .home-page footer{
-    width:min(1180px, calc(100% - 360px));
-    margin-left:300px;
+    /* Start right of the side nav and run to the same right edge
+       as the top navbar (which has 7% side padding). On very wide
+       screens cap at 1600px and center. */
+    width:min(1600px, calc(93% - 300px));
+    margin-left:max(300px, calc(50% - 800px));
     margin-right:auto;
+  }
+
+  /* Keep projects in a tidy 3-column grid (9 cards = 3 rows)
+     instead of 4 columns with one leftover card. */
+  .home-page .homepage-project-grid{
+    grid-template-columns:repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1543,9 +1552,13 @@ footer{
   .home-page .hero,
   .home-page .section,
   .home-page footer{
-    width:min(1120px, calc(100% - 130px));
-    margin-left:105px;
-    margin-right:25px;
+    width:min(1300px, calc(93% - 105px));
+    margin-left:max(105px, calc(50% - 650px));
+    margin-right:auto;
+  }
+
+  .home-page .homepage-project-grid{
+    grid-template-columns:repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1566,7 +1579,6 @@ footer{
   }
 }
 
-```css
 /* ==========================================
    HONORS, LEADERSHIP & SERVICE PAGE
 ========================================== */
@@ -2676,4 +2688,51 @@ footer{
 
 .honors-page .certificate-link:hover{
     border-bottom-color:var(--blue, #38bdf8);
+}
+
+
+/* ==========================================
+   SUB-PAGES WITH A LEFT SIDE NAV
+   (Projects, Publications, Academic, Honors)
+   Run content to the same right edge as the top navbar
+   (7% side padding) instead of a fixed 1060-1100px cap.
+   Very wide screens: cap at 1600px and center.
+========================================== */
+
+/* Projects page: side nav shows at 1401px+ and ends at ~265px */
+@media (min-width:1401px){
+  body:has(.project-side-nav) .projects-page{
+    width:min(1600px, calc(93% - 300px));
+    max-width:none;
+    margin-left:max(300px, calc(50% - 800px));
+    margin-right:auto;
+  }
+}
+
+/* Publications / Academic / Honors: full side nav (ends at ~274px) */
+@media (min-width:1451px){
+  .content-with-side-nav,
+  .honors-page.content-with-side-nav{
+    width:min(1600px, calc(93% - 310px));
+    max-width:none;
+    margin-left:max(310px, calc(50% - 800px));
+    margin-right:auto;
+  }
+}
+
+/* Publications / Academic / Honors: compact side nav (ends at ~236px) */
+@media (min-width:1181px) and (max-width:1450px){
+  .content-with-side-nav,
+  .honors-page.content-with-side-nav{
+    width:calc(93% - 255px);
+    max-width:none;
+    margin-left:255px;
+    margin-right:auto;
+  }
+}
+
+/* Resume page reuses .projects-page but has no side nav: keep it centered */
+body:not(:has(.project-side-nav)) .projects-page{
+  margin-left:auto;
+  margin-right:auto;
 }

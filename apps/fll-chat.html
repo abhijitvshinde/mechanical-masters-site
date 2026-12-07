@@ -90,7 +90,9 @@
     .chat-icon-btn{ border:0; background:none; color:var(--muted); font-size:16px; padding:6px 8px; border-radius:8px; cursor:pointer; }
     .chat-icon-btn:hover{ color:var(--text); background:rgba(255,255,255,0.06); }
     .chat-menu-btn{ display:none; }
-    .chat-list{ flex:1; overflow-y:auto; padding:10px 0 8px; min-height:0; }
+    /* The site sets smooth scrolling on every element; in the chat that made each redraw glide
+       from the oldest message down to the newest. Jump instantly instead. */
+    .chat-list{ flex:1; overflow-y:auto; padding:10px 0 8px; min-height:0; scroll-behavior:auto; overflow-anchor:none; }
     .chat-empty{ text-align:center; color:var(--muted); padding:40px 20px; }
     .chat-empty i{ font-size:34px; color:var(--fll-green); margin-bottom:10px; }
     .chat-day{ display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; font-weight:700; margin:14px 16px 6px; }
@@ -225,7 +227,7 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-chat.js?v=20261206c"></script>
+  <script src="fll-chat.js?v=20261207a"></script>
 <script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
 <script src="/app-nav.js?v=1"></script>
 </body>
