@@ -30,8 +30,18 @@
   const TITLE_IDEAS = ["Captain", "Vice Captain", "Innovation Lead", "Research Lead", "Robot Lead", "Robot Design Lead",
     "Coding Lead", "Build Lead", "Core Values Lead", "Team Spirit Lead", "Logistics Lead", "Presentation Lead"];
 
+  // Sort orders for the board and list. "week" keeps the old grouping by due week.
+  const SORTS = [
+    ["priority", "High priority first"], ["due", "Due date (soonest)"], ["status", "Status"],
+    ["most", "Most students assigned"], ["fewest", "Fewest students assigned"], ["code", "Task number"],
+    ["start", "Start date"], ["title", "Title (A–Z)"], ["week", "Grouped by week"]];
+  const SORT_KEY = "fllPmSort";
+  let savedSort = "priority";
+  try { savedSort = localStorage.getItem(SORT_KEY) || "priority"; } catch (e) { /* private mode */ }
+  if (!SORTS.some(([v]) => v === savedSort)) savedSort = "priority";
+
   const state = { user: null, data: null, tab: "board", msg: "", edit: null, open: null, minePerson: "",
-    f: { area: "", week: "", q: "" }, zoom: "day" };
+    f: { area: "", week: "", q: "", sort: savedSort }, zoom: "day" };
 
   /* ---------- helpers ---------- */
 
@@ -215,6 +225,31 @@
       (!q || (t.code + " " + t.title + " " + (t.desc || "") + " " + (t.assignees || []).map(kidName).join(" ")).toLowerCase().includes(q)));
   }
 
+  const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
+  const STATUS_RANK = { in_progress: 0, blocked: 1, not_started: 2, done: 3, abandoned: 4 };
+  const students = (t) => (t.assignees || []).filter((a) => !String(a).startsWith("parent:")).length;
+  const codeNum = (t) => parseInt(String(t.code || "").replace(/\D/g, ""), 10) || 9999;
+  const finished = (t) => t.status === "done" || t.status === "abandoned";
+  const prio = (t) => (t.priority in PRIORITY_RANK ? PRIORITY_RANK[t.priority] : 1);
+
+  function sortTasks(list) {
+    const due = (a, b) => (a.end || "").localeCompare(b.end || "");
+    const cmp = {
+      priority: (a, b) => finished(a) - finished(b) || prio(a) - prio(b) || (!!b.key - !!a.key) ||
+        isOverdue(b) - isOverdue(a) || due(a, b) || codeNum(a) - codeNum(b),
+      due: (a, b) => finished(a) - finished(b) || due(a, b) || prio(a) - prio(b) || codeNum(a) - codeNum(b),
+      status: (a, b) => (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9) || prio(a) - prio(b) || due(a, b),
+      most: (a, b) => students(b) - students(a) || due(a, b),
+      fewest: (a, b) => students(a) - students(b) || due(a, b),
+      code: (a, b) => codeNum(a) - codeNum(b),
+      start: (a, b) => (a.start || "").localeCompare(b.start || "") || due(a, b),
+      title: (a, b) => a.title.localeCompare(b.title),
+      week: (a, b) => due(a, b) || codeNum(a) - codeNum(b)
+    }[state.f.sort] || (() => 0);
+    return list.slice().sort(cmp);
+  }
+  const groupByWeek = () => state.f.sort === "week";
+
   function filterBar(withNew) {
     const d = state.data;
     const f = state.f;
@@ -229,6 +264,12 @@
       h("select", { "aria-label": "Week", onchange: (e) => { f.week = e.target.value; render(); } },
         h("option", { value: "" }, "All weeks"), weeks.map((w) => h("option", { value: w, selected: f.week === w }, weekLabel(w)))),
       h("button", { type: "button", class: "chip" + (f.week === thisWeek ? " on" : ""), onclick: () => { f.week = f.week === thisWeek ? "" : thisWeek; render(); } }, "This week"),
+      h("label", { class: "pm-sort" }, icon("fa-arrow-down-wide-short"), " ",
+        h("select", { "aria-label": "Sort tasks", onchange: (e) => {
+          f.sort = e.target.value;
+          try { localStorage.setItem(SORT_KEY, f.sort); } catch (err) { /* ignore */ }
+          render();
+        } }, SORTS.map(([v, label]) => h("option", { value: v, selected: f.sort === v }, "Sort: " + label)))),
       search,
       withNew && rights().areas.length ? h("button", { class: "btn primary fll-small-btn", type: "button",
         onclick: () => { state.edit = "new"; state.msg = ""; render(); } }, icon("fa-plus"), " New task") : null);
@@ -263,14 +304,14 @@
     const wrap = h("div", {}, filterBar(true), summary());
     const cols = h("div", { class: "kanban" });
     for (const s of STATUS) {
-      const items = list.filter((t) => t.status === s.id);
+      const items = sortTasks(list.filter((t) => t.status === s.id));
       if (s.id === "abandoned" && !items.length) continue;
       const col = h("div", { class: "kcol" }, h("div", { class: "kcol-head" }, h("span", { class: "pill st-" + s.id }, icon(s.icon), " ", s.label), h("span", { class: "fll-muted small" }, String(items.length))));
       if (!items.length) col.append(h("p", { class: "fll-muted small kc-empty" }, "nothing here"));
       let week = null;
       for (const t of items) {
         const w = weekOf(t.end);
-        if (w !== week) { week = w; col.append(h("div", { class: "kc-week" + (isBreak(w) ? " brk" : "") }, weekLabel(w))); }
+        if (groupByWeek() && w !== week) { week = w; col.append(h("div", { class: "kc-week" + (isBreak(w) ? " brk" : "") }, weekLabel(w))); }
         col.append(card(t));
       }
       cols.append(col);
@@ -282,14 +323,14 @@
   /* ---------- list ---------- */
 
   function viewList(tasksOverride, emptyText) {
-    const list = tasksOverride || filtered();
+    const list = sortTasks(tasksOverride || filtered());
     const box = h("div", { class: "fll-card" });
     if (!tasksOverride) box.append(filterBar(true), summary());
     if (!list.length) { box.append(h("p", { class: "fll-muted" }, emptyText || "No tasks match.")); return box; }
     let week = null;
     for (const t of list) {
       const w = weekOf(t.end);
-      if (w !== week) { week = w; box.append(h("div", { class: "kc-week list" + (isBreak(w) ? " brk" : "") }, weekLabel(w))); }
+      if (groupByWeek() && w !== week) { week = w; box.append(h("div", { class: "kc-week list" + (isBreak(w) ? " brk" : "") }, weekLabel(w))); }
       box.append(row(t));
     }
     return box;
