@@ -386,7 +386,7 @@
           const ready = statuses.filter((s) => s === "ready").length;
           const active = statuses.filter((s) => s && s !== "ready" && s !== "new").length;
           return h("tr", {},
-            h("td", {}, h("strong", {}, u.name)),
+            h("td", {}, h("strong", {}, u.name), u.suspended ? h("span", { class: "coach-paused" }, " paused") : null),
             h("td", {}, u.team || "—"),
             h("td", {}, h("code", {}, u.username)),
             h("td", {}, String(ready)),
@@ -395,6 +395,8 @@
             h("td", {},
               h("button", { class: "fll-tool-btn", type: "button", onclick: () => openDetail(u.username) }, icon("fa-eye"), " View"),
               h("button", { class: "fll-tool-btn", type: "button", onclick: () => resetPassword(u) }, icon("fa-key"), " Reset"),
+              h("button", { class: "fll-tool-btn", type: "button", onclick: () => suspendUser(u) },
+                icon(u.suspended ? "fa-play" : "fa-pause"), u.suspended ? " Restore" : " Suspend"),
               h("button", { class: "fll-tool-btn", type: "button", onclick: () => deleteUser(u) }, icon("fa-trash-can"), " Delete"))
           );
         }))
@@ -462,6 +464,19 @@
       state.lastCard = { name: u.name, team: u.team, username: u.username, password: pw, kind: "reset" };
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  async function suspendUser(u) {
+    const pause = !u.suspended;
+    if (!confirm(pause
+      ? "Suspend " + u.name + " (" + u.username + ")? They're logged out and can't log in to any team page or the chat until you restore the account. Their work is kept."
+      : "Restore " + u.name + "'s account? They can log in again with the same password.")) return;
+    try {
+      await api("suspend_user", { method: "POST", body: { username: u.username, suspended: pause } });
+      await loadUsers();
     } catch (e) {
       alert(e.message);
     }
