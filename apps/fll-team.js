@@ -999,8 +999,36 @@
       h("p", { class: "fll-muted" }, "Send families one email with the coming sessions, who is volunteering and which spots are still open, " +
         "and ask each family to answer for their child and add vacation dates. Session emails (added / confirmed / cancelled) go to the same parents."),
       reminderBox(),
+      familyEmailBox(),
       parentEmailsBox(),
       loginApprovalBox());
+  }
+
+  // Coach: a private email to ONE family (only that child's linked parent emails).
+  function familyEmailBox() {
+    const f = state.fam = state.fam || { kid: "", subject: "", text: "", open: false };
+    const kidSel = h("select", { onchange: () => { f.kid = kidSel.value; f.to = null; } }, h("option", { value: "" }, "Pick a student"),
+      (state.data.kids || []).map((k) => h("option", { value: k.username, selected: f.kid === k.username }, k.name + "'s family")));
+    const subj = h("input", { type: "text", maxlength: "150", value: f.subject, placeholder: "Subject", oninput: () => { f.subject = subj.value; } });
+    const text = h("textarea", { rows: "8", maxlength: "8000", placeholder: "Message", oninput: () => { f.text = text.value; } });
+    text.value = f.text;
+    return h("details", { class: "team-emails", open: f.open, ontoggle: (e) => { f.open = e.target.open; } },
+      h("summary", {}, icon("fa-envelope"), " Email one family (private)"),
+      h("p", { class: "fll-muted small" }, "Goes only to the parent emails linked to that student, from the team address. Other families don't see it."),
+      h("div", { class: "team-form", style: "flex-direction:column;align-items:stretch" },
+        h("label", {}, "To", kidSel), subj, text,
+        h("div", {},
+          h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => {
+            if (!f.kid || !f.subject.trim() || !f.text.trim()) { state.msg = "Pick a student and write a subject and a message."; return render(); }
+            act("team_family_email", { kid: f.kid, op: "preview" }, (r) => {
+              if (!confirm("Send this email to " + r.to.join(", ") + "?")) return;
+              act("team_family_email", { kid: f.kid, subject: f.subject, text: f.text }, (res) => {
+                if (res.result && res.result.error) { state.msg = "Not sent: " + res.result.error; return; }
+                state.msg = "Sent to " + res.to.join(", ") + ".";
+                f.subject = ""; f.text = ""; f.kid = "";
+              });
+            });
+          } }, icon("fa-paper-plane"), " Send"))));
   }
 
   // Coach: switch "parent approves every student login" (QR emailed to the parent) on or off.
