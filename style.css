@@ -273,3 +273,13 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
 html.is-app [data-hide-in-app]{display:none !important}
 button.btn{font:inherit;font-weight:600;border:0;cursor:pointer}
 button.btn.btn-ghost{border:2px solid var(--line);background:none}
+
+/* Team page big buttons */
+.app-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.app-tile{display:flex;gap:14px;align-items:center;padding:18px;border-radius:var(--radius);background:var(--card2);border:1px solid var(--line);
+  color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.app-tile:hover{transform:translateY(-2px);border-color:var(--lime)}
+.app-tile .ic{flex:0 0 52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:rgba(166,226,46,.14)}
+.app-tile b{display:block;font-size:1.1rem}
+.app-tile span{color:var(--muted);font-size:.92rem;line-height:1.35}
+.app-tile[hidden]{display:none}

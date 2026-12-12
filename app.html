@@ -14,13 +14,6 @@
 <meta name="apple-mobile-web-app-title" content="Mech Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-.app-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
-.app-tile{display:flex;gap:14px;align-items:center;padding:18px;border-radius:var(--radius);background:var(--card2);border:1px solid var(--line);
-  color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
-.app-tile:hover{transform:translateY(-2px);border-color:var(--lime)}
-.app-tile .ic{flex:0 0 52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:rgba(166,226,46,.14)}
-.app-tile b{display:block;font-size:1.1rem}
-.app-tile span{color:var(--muted);font-size:.92rem;line-height:1.35}
 .install-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px;border-radius:var(--radius);background:rgba(166,226,46,.1);
   border:1px solid rgba(166,226,46,.35);margin:0 0 22px}
 .install-bar p{margin:0;flex:1 1 240px}
@@ -39,7 +32,7 @@ html.is-app [data-hide-in-app]{display:none !important}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -51,13 +44,9 @@ html.is-app [data-hide-in-app]{display:none !important}
   <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
   <nav id="nav-links" class="nav-links">
     <a href="./">Home</a>
-    <a href="games.html">Games</a>
-    <a href="robot-tools.html">Robot Tools</a>
-    <a href="team-hub.html">Team Hub</a>
-    <a href="/chat">Team Chat</a>
     <a href="fundraising.html">Fundraising</a>
-    <a href="install.html" data-hide-in-app>Get the app</a>
-    <a class="nav-cta" href="fundraising.html#give">Support us</a>
+    <a href="team-hub.html" aria-current="page">Team</a>
+    <a class="nav-cta" href="fundraising.html#give">Donate</a>
   </nav>
 </header>
 
@@ -65,7 +54,7 @@ html.is-app [data-hide-in-app]{display:none !important}
 <section class="page-hero">
   <p class="kicker">Mechanical Masters #67741</p>
   <h1>Team <span class="lime">app</span></h1>
-  <p class="lead">Everything for the team in one place. Log in with your FLL login inside Team Chat or Team Corner.</p>
+  <p class="lead">Everything for the team in one place. Tap a button. Log in with your FLL login when a page asks.</p>
 </section>
 <section class="section" style="padding-top:8px">
   <div class="install-bar" data-hide-in-app>
@@ -74,14 +63,13 @@ html.is-app [data-hide-in-app]{display:none !important}
     <a class="btn btn-ghost" href="install.html">How to install</a>
   </div>
   <div class="app-tiles">
-    <a class="app-tile" href="/apps/fll-chat.html"><span class="ic" aria-hidden="true">💬</span><div><b>Team Chat</b><span>Channels, group chats and announcements</span></div></a>
-    <a class="app-tile" href="/apps/fll-team.html"><span class="ic" aria-hidden="true">📅</span><div><b>Team Corner</b><span>Sessions, can your child come, volunteering, vacations</span></div></a>
-    <a class="app-tile" href="/apps/fll-forms.html"><span class="ic" aria-hidden="true">📝</span><div><b>Forms</b><span>Team surveys and sign-ups to fill in</span></div></a>
-    <a class="app-tile" href="team-hub.html"><span class="ic" aria-hidden="true">🗂️</span><div><b>Team Hub</b><span>Project board, tasks and the team calendar</span></div></a>
-    <a class="app-tile" href="robot-tools.html"><span class="ic" aria-hidden="true">🤖</span><div><b>Robot Tools</b><span>Scorer, match timer, strategy planner, rubrics</span></div></a>
+    <a class="app-tile" href="/apps/fll-chat.html"><span class="ic" aria-hidden="true">💬</span><div><b>Chat</b><span>Team messages and announcements</span></div></a>
+    <a class="app-tile" href="/apps/fll-team.html"><span class="ic" aria-hidden="true">📅</span><div><b>Team Corner</b><span>Meetings, who's coming, volunteering</span></div></a>
+    <a class="app-tile" href="/apps/fll-projects.html"><span class="ic" aria-hidden="true">📋</span><div><b>Projects</b><span>Task board and our plan to States</span></div></a>
+    <a class="app-tile" href="/apps/fll-forms.html"><span class="ic" aria-hidden="true">📝</span><div><b>Forms</b><span>Surveys and sign-ups to fill in</span></div></a>
     <a class="app-tile" href="games.html"><span class="ic" aria-hidden="true">🎮</span><div><b>Games</b><span>Pybricks Robot Lab and Attachment Lab</span></div></a>
-    <a class="app-tile" href="fundraising.html"><span class="ic" aria-hidden="true">💚</span><div><b>Fundraising</b><span>Sponsor or donate to the team</span></div></a>
-    <a class="app-tile" href="./"><span class="ic" aria-hidden="true">🏠</span><div><b>Team website</b><span>Our story, team members and showcase</span></div></a>
+    <a class="app-tile" href="robot-tools.html"><span class="ic" aria-hidden="true">🤖</span><div><b>Robot Tools</b><span>Scorer, timer, strategy planner, rubrics</span></div></a>
+    <a class="app-tile" href="/apps/fll-coach.html" data-coach-only hidden><span class="ic" aria-hidden="true">🔑</span><div><b>Coach tools</b><span>Student logins and passwords</span></div></a>
   </div>
 </section>
 </main>
@@ -90,6 +78,11 @@ html.is-app [data-hide-in-app]{display:none !important}
   <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
+<script>
+fetch("/api/fll?action=me",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(d&&d.user&&d.user.role==="coach")document.querySelectorAll("[data-coach-only]").forEach(function(e){e.hidden=false});
+}).catch(function(){});
+</script>
 <script src="script.js?v=6"></script>
 </body>
 </html>

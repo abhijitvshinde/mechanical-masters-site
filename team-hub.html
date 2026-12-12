@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team Hub | Mechanical Masters #67741</title>
+<title>Team | Mechanical Masters #67741</title>
 <meta name="description" content="Project management for Mechanical Masters: our plan to the NC State Championship, task board, meetings and team calendar.">
 <link rel="canonical" href="https://www.mechanicalmasters67741.com/team-hub.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mechanical Masters #67741">
-<meta property="og:title" content="Team Hub | Mechanical Masters #67741">
+<meta property="og:title" content="Team | Mechanical Masters #67741">
 <meta property="og:description" content="Project management for Mechanical Masters: our plan to the NC State Championship, task board, meetings and team calendar.">
 <meta property="og:url" content="https://www.mechanicalmasters67741.com/team-hub.html">
 <meta property="og:image" content="https://www.mechanicalmasters67741.com/assets/photos/team.jpg">
@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -40,21 +40,17 @@
   <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
   <nav id="nav-links" class="nav-links">
     <a href="./">Home</a>
-    <a href="games.html">Games</a>
-    <a href="robot-tools.html">Robot Tools</a>
-    <a href="team-hub.html" aria-current="page">Team Hub</a>
-    <a href="/chat">Team Chat</a>
     <a href="fundraising.html">Fundraising</a>
-    <a href="install.html" data-hide-in-app>Get the app</a>
-    <a class="nav-cta" href="fundraising.html#give">Support us</a>
+    <a href="team-hub.html" aria-current="page">Team</a>
+    <a class="nav-cta" href="fundraising.html#give">Donate</a>
   </nav>
 </header>
 
 <main>
 <section class="page-hero">
-  <p class="kicker">Team project management</p>
+  <p class="kicker">Team page</p>
   <h1>Road to <span class="lime">NC States</span></h1>
-  <p class="lead">Everything the team needs to plan, track and show up ready: our task board, meetings and activities, and the team calendar.</p>
+  <p class="lead">Everything for the team in one place. Tap a button. Log in with your FLL login when a page asks.</p>
 
   <div class="countdown" data-countdown="2027-01-09T08:00">
     <div class="label"><b>NC State Championship</b><span>Saturday, January 9, 2027</span></div>
@@ -64,6 +60,19 @@
       <div class="u"><b data-m>–</b><span>minutes</span></div>
     </div>
   </div>
+</section>
+
+<section class="section" style="padding-top:24px">
+  <div class="app-tiles">
+    <a class="app-tile" href="/apps/fll-chat.html"><span class="ic" aria-hidden="true">💬</span><div><b>Chat</b><span>Team messages and announcements</span></div></a>
+    <a class="app-tile" href="/apps/fll-team.html"><span class="ic" aria-hidden="true">📅</span><div><b>Team Corner</b><span>Meetings, who's coming, volunteering</span></div></a>
+    <a class="app-tile" href="/apps/fll-projects.html"><span class="ic" aria-hidden="true">📋</span><div><b>Projects</b><span>Task board and our plan to States</span></div></a>
+    <a class="app-tile" href="/apps/fll-forms.html"><span class="ic" aria-hidden="true">📝</span><div><b>Forms</b><span>Surveys and sign-ups to fill in</span></div></a>
+    <a class="app-tile" href="games.html"><span class="ic" aria-hidden="true">🎮</span><div><b>Games</b><span>Pybricks Robot Lab and Attachment Lab</span></div></a>
+    <a class="app-tile" href="robot-tools.html"><span class="ic" aria-hidden="true">🤖</span><div><b>Robot Tools</b><span>Scorer, timer, strategy planner, rubrics</span></div></a>
+    <a class="app-tile" href="/apps/fll-coach.html" data-coach-only hidden><span class="ic" aria-hidden="true">🔑</span><div><b>Coach tools</b><span>Student logins and passwords</span></div></a>
+  </div>
+  <p class="embed-note" data-hide-in-app>📲 <a href="install.html">Put the team app on your phone</a></p>
 </section>
 
 <section class="section" style="padding-top:40px">
@@ -76,21 +85,6 @@
   </div>
 </section>
 
-<section class="section embed-section">
-  <div class="embed" data-embed>
-    <div class="embed-bar">
-      <div class="tabs" role="tablist">
-      <button role="tab" class="tab active" aria-selected="true" data-src="/apps/fll-projects.html">Project Board</button>
-      <button role="tab" class="tab" aria-selected="false" data-src="/apps/fll-team.html">Team Corner</button>
-      <button role="tab" class="tab" aria-selected="false" data-src="/apps/fll-chat.html">Team Chat</button>
-      <button role="tab" class="tab" aria-selected="false" data-src="/apps/fll-forms.html">Forms</button>
-      </div>
-      <a class="open-full" href="/apps/fll-projects.html" target="_blank" rel="noopener">Open full page ↗</a>
-    </div>
-    <iframe class="embed-frame" src="/apps/fll-projects.html" title="Project Board" style="height:82vh" allow="fullscreen; clipboard-write" loading="lazy"></iframe>
-  </div>
-  
-</section>
 <section class="section" style="padding-top:8px">
   <div class="countdown" style="margin-top:0">
     <div class="label"><b>Team calendar</b><span>Add every confirmed meeting and event to your phone. It updates on its own.</span></div>
@@ -104,6 +98,11 @@
   <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
+<script>
+fetch("/api/fll?action=me",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(d&&d.user&&d.user.role==="coach")document.querySelectorAll("[data-coach-only]").forEach(function(e){e.hidden=false});
+}).catch(function(){});
+</script>
 <script src="script.js?v=6"></script>
 </body>
 </html>

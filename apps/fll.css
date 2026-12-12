@@ -949,3 +949,7 @@ details.coach-mission summary { cursor: pointer; }
     margin-right:auto;
   }
 }
+
+/* Team tools: the "← TEAM" link stays visible on phones too (there is no menu button) */
+.navbar #navLinks{position:static;display:flex;flex-direction:row;width:auto;padding:0;background:none;border:0;border-radius:0}
+.navbar #navLinks a{white-space:nowrap}
