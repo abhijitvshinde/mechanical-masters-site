@@ -193,9 +193,18 @@
     return out;
   }
 
+  // Unsent answers are kept as a draft on this device (per user, form and "answering as"),
+  // so a page redraw, a missed question or closing the tab never loses them.
+  const draftKey = (f) => "fll-form-draft:" + (state.me && state.me.username) + ":" + f.id + ":" + state.who;
+  function loadDraft(f) { try { const s = localStorage.getItem(draftKey(f)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function saveDraft(f, answers) { try { localStorage.setItem(draftKey(f), JSON.stringify(answers)); } catch (e) { /* private mode */ } }
+  function clearDraft(f) { try { localStorage.removeItem(draftKey(f)); } catch (e) { /* private mode */ } }
+  const isEmpty = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+
   function viewFill() {
     const f = state.form;
-    const prev = state.mine[state.who] || {};
+    const draft = f.open ? loadDraft(f) : null;
+    const prev = draft || state.mine[state.who] || {};
     const card = h("div", { class: "fll-card form-card" }, h("h3", {}, f.title),
       f.desc ? h("p", { class: "form-desc" }, f.desc) : null,
       h("p", { class: "fll-muted small" }, "For ", AUDIENCE[f.audience] || "everyone", " · by ", f.byName, f.closes ? " · answer by " + day(f.closes) : ""),
@@ -209,8 +218,20 @@
     const formEl = h("form", { class: "form-fill", onsubmit: async (e) => {
       e.preventDefault();
       const answers = readAnswers(formEl, f);
+      saveDraft(f, answers);
+      // Missed a required question: point at it and keep every answer on the page.
+      formEl.querySelectorAll(".form-q.missing").forEach((x) => x.classList.remove("missing"));
+      const missed = f.questions.map((q, i) => ({ q, i })).filter(({ q }) => q.required && isEmpty(answers[q.id]));
+      if (missed.length) {
+        const sets = formEl.querySelectorAll(".form-q");
+        missed.forEach(({ i }) => sets[i] && sets[i].classList.add("missing"));
+        const first = sets[missed[0].i];
+        if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+        alert("Please answer question " + missed.map(({ i }) => i + 1).join(", ") + " (marked in red). Your other answers are still here.");
+        return;
+      }
       const r = await act("form_respond", { id: f.id, who: state.who, answers });
-      if (r) { state.mine[state.who] = answers; state.msg = ""; card.replaceWith(h("div", { class: "fll-card" },
+      if (r) { clearDraft(f); state.mine[state.who] = answers; state.msg = ""; card.replaceWith(h("div", { class: "fll-card" },
         h("h3", {}, icon("fa-circle-check"), " Thank you!"), h("p", {}, "Your answers were saved. You can change them until the form closes."),
         h("p", {}, h("button", { class: "fll-tool-btn", type: "button", onclick: () => render() }, "Change my answers"), " ",
           h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => { state.view = "list"; setUrl(); loadList(); } }, "Back to all forms")))); }
@@ -221,6 +242,14 @@
         field(q, prev[q.id]))),
       f.open ? h("button", { class: "btn primary", type: "submit" }, icon("fa-paper-plane"), state.mine[state.who] ? " Update my answers" : " Submit") : null);
     if (!f.open) formEl.querySelectorAll("input,textarea,select").forEach((x) => { x.disabled = true; });
+    else {
+      // Autosave while typing, and clear the red mark once a missed question is answered.
+      const keep = (e) => { saveDraft(f, readAnswers(formEl, f)); const q = e.target.closest(".form-q"); if (q) q.classList.remove("missing"); };
+      formEl.addEventListener("input", keep);
+      formEl.addEventListener("change", keep);
+      if (draft) card.append(h("p", { class: "fll-note" }, icon("fa-floppy-disk"),
+        " Your unsent answers were kept on this device. Press ", state.mine[state.who] ? "Update my answers" : "Submit", " to send them."));
+    }
     card.append(formEl);
     return card;
   }

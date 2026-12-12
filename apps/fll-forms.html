@@ -38,6 +38,7 @@
     .form-q{ border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0; display:grid; gap:8px; }
     .form-q legend{ font-weight:700; padding:0 6px; }
     .form-q .req{ color:#f87171; }
+    .form-q.missing{ border-color:#f87171; box-shadow:0 0 0 2px rgba(248,113,113,.35); }
     .form-opts{ display:grid; gap:6px; }
     .form-opts.scale{ display:flex; gap:14px; flex-wrap:wrap; }
     .form-opts label{ display:flex; gap:8px; align-items:center; cursor:pointer; }
@@ -136,7 +137,7 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-forms.js?v=20261206c"></script>
+  <script src="fll-forms.js?v=20261212a"></script>
 <script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
 <script src="/app-nav.js?v=1"></script>
 </body>
