@@ -37,6 +37,7 @@
     .chat-pick{ display:flex; align-items:center; gap:6px; font-size:14px; padding:4px 6px; border-radius:8px; cursor:pointer; }
     .chat-pick:hover{ background:rgba(255,255,255,0.05); }
     .chat-pick small{ color:var(--muted); }
+    .chat-dm-pick{ border:0; background:none; color:var(--text); font:inherit; text-align:left; }
     .chat-notify .fa-circle-check{ color:var(--fll-green); }
     .chat-poll.session{ border-color:rgba(163,230,53,0.35); max-width:560px; }
     .chat-poll-tag{ font-size:12px; font-weight:800; color:var(--fll-green); text-transform:uppercase; letter-spacing:.4px; }
@@ -228,7 +229,7 @@
   </main>
 
   <script src="script.js"></script>
-  <script src="fll-chat.js?v=20261207a"></script>
+  <script src="fll-chat.js?v=20261212a"></script>
 <script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
 <script src="/app-nav.js?v=1"></script>
 </body>

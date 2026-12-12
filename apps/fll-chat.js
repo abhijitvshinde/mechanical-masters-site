@@ -330,17 +330,25 @@
       h("div", { class: "chat-side-head" }, "Group chats",
         h("button", { class: "chat-icon-btn", type: "button", title: "Start a group chat",
           onclick: () => { state.groupForm = { mode: "create" }; state.view = "channel"; document.getElementById("chatSide").classList.remove("open"); renderMain(false); } }, icon("fa-plus"))),
-      ...state.channels.filter(isGroup).map(navItem),
-      ...(state.channels.some(isGroup) ? [] : [h("p", { class: "chat-side-empty" }, "No groups yet. Press + to start one.")]),
+      ...state.channels.filter((c) => isGroup(c) && !isDM(c)).map(navItem),
+      ...(state.channels.some((c) => isGroup(c) && !isDM(c)) ? [] : [h("p", { class: "chat-side-empty" }, "No groups yet. Press + to start one.")]),
+      ...(state.me.role === "coach" || state.channels.some(isDM) ? [h("div", { class: "chat-side-head" }, "Direct messages",
+        state.me.role === "coach" ? h("button", { class: "chat-icon-btn", type: "button", title: "Message one person",
+          onclick: () => { state.dmPick = !state.dmPick; state.view = "channel"; document.getElementById("chatSide").classList.remove("open"); renderMain(false); } }, icon("fa-plus")) : null)] : []),
+      ...state.channels.filter(isDM).map(navItem),
       h("p", { class: "chat-side-note" }, icon("fa-shield-heart"), " Channels are open to the whole team. The coach is in every group chat."));
   }
 
   function isGroup(c) { return Array.isArray(c.members); }
+  function isDM(c) { return !!(c && c.dm); }
+  // A direct message is named after the other person: the student/mentor for the coach, "Coach" for them.
+  function chLabel(c) { return isDM(c) ? (state.me && state.me.role === "coach" ? c.name : "Coach") : (c ? c.name : ""); }
+  function chRef(c) { return !c ? "" : isGroup(c) ? chLabel(c) : "#" + c.name; }
   function navItem(c) {
     const unread = c.last > (state.seen[c.id] || 0) && !(c.id === state.cur && state.view === "channel");
     return h("button", { class: "chat-nav" + (c.id === state.cur && state.view === "channel" ? " on" : "") + (unread ? " unread" : ""),
       type: "button", onclick: () => openChannel(c.id) },
-      isGroup(c) ? icon("fa-user-group") : c.readonly ? icon("fa-bullhorn") : h("span", { class: "chat-hash" }, "#"), " ", c.name,
+      isDM(c) ? icon("fa-user") : isGroup(c) ? icon("fa-user-group") : c.readonly ? icon("fa-bullhorn") : h("span", { class: "chat-hash" }, "#"), " ", chLabel(c),
       unread ? h("span", { class: "chat-dot", "aria-label": "new messages" }) : null);
   }
 
@@ -348,12 +356,13 @@
     return h("header", { class: "chat-head" },
       h("button", { class: "chat-icon-btn chat-menu-btn", type: "button", title: "Channels", onclick: () => document.getElementById("chatSide").classList.toggle("open") }, icon("fa-bars")),
       h("div", { class: "chat-head-title" },
-        h("strong", {}, isGroup(c) ? icon("fa-user-group") : c.readonly ? "" : "# ", isGroup(c) ? " " : "", c.name),
-        isGroup(c) ? h("span", { class: "chat-topic" }, c.members.map(nameOf).join(", ") + " + Coach")
+        h("strong", {}, isDM(c) ? icon("fa-user") : isGroup(c) ? icon("fa-user-group") : c.readonly ? "" : "# ", isGroup(c) ? " " : "", chLabel(c)),
+        isDM(c) ? h("span", { class: "chat-topic" }, state.me.role === "coach" ? "Direct message \u00b7 just you and " + c.name : "Direct message with the coach")
+        : isGroup(c) ? h("span", { class: "chat-topic" }, c.members.map(nameOf).join(", ") + " + Coach")
           : c.topic ? h("span", { class: "chat-topic" }, c.topic) : null),
-      isGroup(c) && (state.me.role === "coach" || c.createdBy === state.me.u) ? h("button", { class: "chat-head-btn", type: "button", title: "Change group",
+      isGroup(c) && !isDM(c) && (state.me.role === "coach" || c.createdBy === state.me.u) ? h("button", { class: "chat-head-btn", type: "button", title: "Change group",
         onclick: () => { state.groupForm = { mode: "edit", ch: c }; renderMain(false); } }, icon("fa-pen"), " Edit") : null,
-      isGroup(c) && c.members.includes(state.me.u) && c.createdBy !== state.me.u ? h("button", { class: "chat-head-btn", type: "button",
+      isGroup(c) && !isDM(c) && c.members.includes(state.me.u) && c.createdBy !== state.me.u ? h("button", { class: "chat-head-btn", type: "button",
         onclick: async () => { if (confirm("Leave " + c.name + "?") && await act("chat_group", { op: "leave", id: c.id })) { state.cur = null; await sync(); renderMain(true); } } },
         icon("fa-right-from-bracket"), " Leave") : null,
       h("button", { class: "chat-head-btn" + (state.showPins ? " on" : ""), type: "button", onclick: () => { state.showPins = !state.showPins; renderMain(false); } },
@@ -392,7 +401,7 @@
     const list = h("div", { class: "chat-list", id: "chatList" });
     let lastDay = "", prev = null;
     if (!state.msgs.length) list.append(h("div", { class: "chat-empty" }, icon("fa-comments"),
-      h("p", {}, "This is the start of ", isGroup(c) ? "" : "#", c.name, ". Say hi!")));
+      h("p", {}, "This is the start of ", isDM(c) ? "your conversation with " + chLabel(c) : chRef(c), ". Say hi!")));
     for (const m of state.msgs) {
       const day = dayLabel(m.ts);
       if (day !== lastDay) { list.append(h("div", { class: "chat-day" }, h("span", {}, day))); lastDay = day; prev = null; }
@@ -405,6 +414,7 @@
     if (state.notifyOpen) kids.push(notifyPanel());
     else if (state.pushBanner) kids.push(pushBanner());
     if (state.groupForm) kids.push(groupForm());
+    if (state.dmPick) kids.push(dmPicker());
     if (state.showPins) kids.push(pinsPanel());
     kids.push(list, composerFor("main", c));
     main.replaceChildren(...kids);
@@ -439,7 +449,7 @@
       t.replies.map((m) => messageEl(m, { compact: false, inThread: true })));
     pane.replaceChildren(
       h("header", { class: "chat-head" },
-        h("div", { class: "chat-head-title" }, h("strong", {}, "Thread"), h("span", { class: "chat-topic" }, "#" + c.name)),
+        h("div", { class: "chat-head-title" }, h("strong", {}, "Thread"), h("span", { class: "chat-topic" }, chRef(c))),
         h("button", { class: "chat-icon-btn", type: "button", title: "Close thread", onclick: () => { state.thread = null; renderThread(); } }, icon("fa-xmark"))),
       list,
       t.root.deleted ? null : composerFor("thread", c));
@@ -497,7 +507,7 @@
       h("div", { class: "chat-content" },
         h("div", { class: "chat-meta" }, h("strong", {}, m.name), roleTag, time,
           m.pinned && !opts.pinView ? h("span", { class: "chat-pinned" }, icon("fa-thumbtack"), " pinned") : null,
-          opts.pinView || state.view !== "channel" ? h("span", { class: "chat-where" }, "#" + ((chanById(m.ch) || {}).name || "")) : null),
+          opts.pinView || state.view !== "channel" ? h("span", { class: "chat-where" }, chRef(chanById(m.ch))) : null),
         body),
       actions);
   }
@@ -627,8 +637,8 @@
         " Only the coach, captain and vice captain post in #" + c.name + ". You can react and reply in threads.");
     }
     const draftKey = where === "main" ? c.id : (state.thread ? state.thread.root.id : "");
-    const ta = h("textarea", { rows: "1", class: "chat-input", placeholder: where === "main" ? "Message " + (isGroup(c) ? "" : "#") + c.name : "Reply…",
-      "aria-label": where === "main" ? "Message #" + c.name : "Reply in thread" });
+    const ta = h("textarea", { rows: "1", class: "chat-input", placeholder: where === "main" ? "Message " + chRef(c) : "Reply…",
+      "aria-label": where === "main" ? "Message " + chRef(c) : "Reply in thread" });
     ta.value = drafts[where][draftKey] || "";
     const pop = h("div", { class: "chat-mention-pop", hidden: true });
     const preview = h("div", { class: "chat-img-preview" });
@@ -826,7 +836,7 @@
     return h("div", { class: "chat-results" }, msgs.map((m) => h("div", { class: "chat-result" },
       messageEl(m, { compact: false, inThread: true, pinView: false }),
       h("button", { class: "chat-replies", type: "button", onclick: () => jumpTo(m) }, icon("fa-arrow-right"),
-        m.parent ? " Open thread" : " Go to #" + ((chanById(m.ch) || {}).name || "channel")))));
+        m.parent ? " Open thread" : " Go to " + (chRef(chanById(m.ch)) || "channel")))));
   }
 
   function renderMentions(main) {
@@ -877,6 +887,22 @@
     renderSidebar(); updateTitle();
     const box = document.querySelector("#chatMain .chat-input");
     if (box && window.matchMedia("(min-width: 800px)").matches) box.focus();
+  }
+
+  /* ---------- direct messages (coach) ---------- */
+
+  function dmPicker() {
+    const people = state.members.filter((m) => m.u !== "coach");
+    const close = () => { state.dmPick = false; renderMain(false); };
+    return h("div", { class: "chat-admin chat-group-form" },
+      h("div", { class: "chat-pins-head" }, icon("fa-user"), " Message one person",
+        h("button", { class: "chat-icon-btn", type: "button", title: "Close", onclick: close }, icon("fa-xmark"))),
+      h("p", { class: "fll-muted small" }, "Starts a private conversation between you and one student or mentor. They can reply; students can't start these themselves."),
+      h("div", { class: "chat-pick-list" }, people.map((m) => h("button", { class: "chat-pick chat-dm-pick", type: "button", onclick: async () => {
+        const r = await act("chat_group", { op: "dm", u: m.u });
+        if (r) { state.dmPick = false; await sync(); await openChannel(r.channel.id); }
+      } }, h("span", { class: "chat-avatar xs", style: "background:" + colorFor(m.u) }, initials(m.name)), " ", m.name,
+        m.role === "mentor" ? h("small", {}, " (mentor)") : null))));
   }
 
   /* ---------- group chats ---------- */
