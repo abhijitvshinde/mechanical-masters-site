@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Approve login | Mechanical Masters</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root{ --bg:#071a2c; --card:#0e2c45; --line:#1f5272; --text:#e9f1f7; --muted:#a9bccb; --lime:#a6e22e; --red:#f87171; }
+    *{ box-sizing:border-box; }
+    body{ margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background:var(--bg); color:var(--text);
+      font:17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .card{ width:min(440px, 100%); background:var(--card); border:1px solid var(--line); border-radius:18px; padding:26px; text-align:center; }
+    .mark{ width:56px; height:56px; margin:0 auto 12px; border-radius:14px; display:grid; place-items:center; background:var(--lime);
+      color:var(--bg); font-weight:800; font-size:22px; }
+    h1{ font-size:24px; margin:0 0 6px; }
+    .muted{ color:var(--muted); font-size:15px; }
+    .btns{ display:grid; gap:10px; margin-top:20px; }
+    button{ font:inherit; font-weight:700; padding:14px; border-radius:12px; border:0; cursor:pointer; }
+    .ok{ background:var(--lime); color:var(--bg); }
+    .no{ background:transparent; color:var(--red); border:2px solid rgba(248,113,113,.6); }
+    .big{ font-size:44px; margin:6px 0; }
+  </style>
+  <link rel="manifest" href="/app.webmanifest">
+  <meta name="theme-color" content="#071a2c">
+  <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mech Masters">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>main.section{width:calc(100% - 40px);max-width:1800px}@media(max-width:700px){main.section{width:calc(100% - 24px)}}</style>
+</head>
+<body>
+  <main class="card" id="box">
+    <div class="mark">MM</div>
+    <p class="muted">Loading&hellip;</p>
+  </main>
+  <script>
+  (function () {
+    var box = document.getElementById("box");
+    var tok = new URLSearchParams(location.search).get("t") || "";
+    function show(html) { box.innerHTML = '<div class="mark">MM</div>' + html; }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function done(ok, name) {
+      show(ok ? '<div class="big">&#9989;</div><h1>Approved</h1><p class="muted">' + esc(name) + '&#8217;s login will continue on their device now. You can close this page.</p>'
+              : '<div class="big">&#9940;</div><h1>Denied</h1><p class="muted">That login was blocked. If you didn&#8217;t expect it, please tell the coach.</p>');
+    }
+    function decide(approve) {
+      box.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      fetch("/api/fll?action=login_approve", { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-FLL-Request": "1" }, body: JSON.stringify({ t: tok, approve: approve }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) { if (!x.ok) throw new Error(x.d.error || "Something went wrong."); done(x.d.status === "approved", x.d.name); })
+        .catch(function (e) { show('<h1>Sorry</h1><p class="muted">' + esc(e.message) + '</p>'); });
+    }
+    fetch("/api/fll?action=login_approve_info&t=" + encodeURIComponent(tok), { credentials: "same-origin" })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(x.d.error || "This link has expired.");
+        var d = x.d;
+        if (d.status !== "pending") { done(d.status === "approved", d.name); return; }
+        var mins = Math.max(1, Math.round(d.left / 60));
+        show('<h1>Approve login for ' + esc(d.name) + '?</h1>' +
+          '<p class="muted">' + esc(d.device) + ' &middot; ' + new Date(d.at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) +
+          ' &middot; expires in about ' + mins + ' min</p>' +
+          '<p>Only approve if this is ' + esc(d.name) + ' (or you) logging in right now.</p>' +
+          '<div class="btns"><button class="ok" type="button" id="yes">Approve</button><button class="no" type="button" id="no">Deny</button></div>');
+        document.getElementById("yes").onclick = function () { decide(true); };
+        document.getElementById("no").onclick = function () { decide(false); };
+      })
+      .catch(function (e) { show('<h1>Link expired</h1><p class="muted">' + esc(e.message) + ' Ask ' + 'them to log in again to get a new code.</p>'); });
+  })();
+  </script>
+<script>(function(){var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(s){document.querySelectorAll('a.brand').forEach(function(a){a.href='/app.html'})}if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/apps\/$/.test(r.scope))r.unregister()})})}})();</script>
+<script src="/app-nav.js?v=1"></script>
+</body>
+</html>

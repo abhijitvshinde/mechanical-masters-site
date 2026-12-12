@@ -999,7 +999,35 @@
       h("p", { class: "fll-muted" }, "Send families one email with the coming sessions, who is volunteering and which spots are still open, " +
         "and ask each family to answer for their child and add vacation dates. Session emails (added / confirmed / cancelled) go to the same parents."),
       reminderBox(),
-      parentEmailsBox());
+      parentEmailsBox(),
+      loginApprovalBox());
+  }
+
+  // Coach: switch "parent approves every student login" (QR emailed to the parent) on or off.
+  function loginApprovalBox() {
+    const map = state.data.emailKids || {};
+    const linked = new Set(Object.values(map));
+    const kids = state.data.kids || [];
+    const missing = kids.filter((k) => !linked.has(k.username));
+    const on = !!state.data.loginApproval;
+    const set = (want, force) => act("team_login_approval", { on: want, force }, (r) => {
+      state.data.loginApproval = r.on;
+      state.msg = r.on ? "Parent approval is ON: every student login now needs a parent to scan the emailed QR code." : "Parent approval is OFF.";
+    });
+    return h("div", { class: "team-emails login-approval" },
+      h("div", { class: "team-sub" }, icon("fa-qrcode"), " Parent approval for student logins: ",
+        h("span", { class: "badge " + (on ? "scheduled" : "proposed") }, on ? "ON" : "OFF")),
+      h("p", { class: "fll-muted small" }, "When on, every time a student (or a parent using the student's login) logs in, the parent emails linked to that student get a QR code. " +
+        "The login only continues after a parent scans it or taps Approve. Coach and mentor logins are not affected."),
+      missing.length ? h("p", { class: "small" }, icon("fa-triangle-exclamation"), " ", h("b", {}, missing.length + " of " + kids.length + " students have no parent email linked: "),
+        missing.map((k) => k.name).join(", "), ". Pick their child next to each parent email above first, or they won't be able to log in.")
+        : h("p", { class: "small team-ok" }, icon("fa-circle-check"), " Every student has a parent email linked."),
+      h("div", { class: "team-form" },
+        on ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => set(false) }, icon("fa-toggle-off"), " Turn off")
+          : h("button", { class: "btn primary fll-small-btn", type: "button", onclick: () => {
+            if (missing.length && !confirm(missing.length + " students (" + missing.map((k) => k.name).join(", ") + ") have no parent email and won't be able to log in. Turn it on anyway?")) return;
+            if (confirm("Turn on parent approval for every student login?")) set(true, missing.length > 0);
+          } }, icon("fa-toggle-on"), " Turn on")));
   }
 
   // Coach: reminder email to parents (upcoming sessions, open volunteer spots, per family answers).
