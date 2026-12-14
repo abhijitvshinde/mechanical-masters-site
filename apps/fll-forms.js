@@ -139,10 +139,15 @@
           h("div", { style: "flex:1 1 240px" }, h("b", {}, f.title), " ", h("span", { class: "form-badge " + badge.toLowerCase() }, badge),
             h("div", { class: "fll-muted small" }, "by ", f.byName,
               f.responses !== null && f.responses !== undefined ? " · " + f.responses + " response" + (f.responses === 1 ? "" : "s") : "",
-              f.byRole === "coach" && state.me.role === "coach" ? (f.shareResults ? " · results shared with captains" : " · results: coach only") : "")),
+              f.byRole === "coach" && state.me.role === "coach" ? (f.shareResults ? " · results shared with captains" : " · results: coach only") : "",
+              f.byRole !== "coach" && f.coachOnly ? " · results locked to the coach" : "")),
           f.status !== "draft" ? linkButtons(f) : null,
           f.canResults ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => openResults(f.id) }, icon("fa-chart-simple"), " Results") : null,
           f.canEdit ? h("button", { class: "fll-tool-btn", type: "button", onclick: () => editForm(f.id) }, icon("fa-pen"), " Edit") : null,
+          state.me.role === "coach" && f.byRole !== "coach" ? h("button", { class: "fll-tool-btn", type: "button",
+            title: f.coachOnly ? "Let the Captain and Vice Captain see and edit this form again" : "Only the coach can see the answers or edit this form",
+            onclick: async () => { if (await act("form_save", { op: "lock", id: f.id, locked: !f.coachOnly })) loadList(); } },
+            icon(f.coachOnly ? "fa-unlock" : "fa-user-lock"), f.coachOnly ? " Unlock results" : " Lock results to coach") : null,
           f.canEdit && f.status !== "draft" ? h("button", { class: "fll-tool-btn", type: "button", onclick: async () => {
             if (await act("form_save", { op: "status", id: f.id, status: f.status === "open" ? "closed" : "open" })) loadList();
           } }, icon(f.status === "open" ? "fa-lock" : "fa-lock-open"), f.status === "open" ? " Close" : " Reopen") : null,
