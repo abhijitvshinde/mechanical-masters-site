@@ -1241,6 +1241,23 @@
     return card;
   }
 
+  // Captain / Vice Captain: read-only list of which kids will be away (upcoming dates only).
+  function viewCaptainAway() {
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = (state.data.teamAway || []).map((k) => ({ name: k.name, away: k.away.filter((a) => a.to >= today)
+      .sort((a, b) => a.from.localeCompare(b.from)) })).filter((k) => k.away.length);
+    const card = h("div", { class: "fll-card" },
+      h("h3", {}, icon("fa-user-clock"), " Who's away"),
+      h("p", { class: "fll-muted" }, "Coming dates when teammates will miss meetings, so you can plan sessions and groups. Only the coach and families can change these."));
+    if (!rows.length) card.append(h("p", { class: "fll-muted" }, "Nobody has time away coming up."));
+    for (const k of rows) {
+      card.append(h("div", { class: "fll-sub" }, k.name));
+      card.append(h("ul", { class: "fll-list" }, k.away.map((a) => h("li", {},
+        h("strong", {}, shortDate(a.from), a.to !== a.from ? " – " + shortDate(a.to) : ""), a.note ? " · " + a.note : ""))));
+    }
+    return card;
+  }
+
   /* ---------- calendar (coach: full picture; parents: meetings + volunteers) ---------- */
 
   // pub = true: the no-login calendar on the login screen (counts only, from team_public).
@@ -1430,10 +1447,10 @@
       root.append(tabs([["meetings", "Meetings", "fa-calendar-check"], ["calendar", "Calendar", "fa-calendar-days"],
         ["away", "Vacations", "fa-plane"], ["volunteers", "Volunteer", "fa-handshake-angle"], ["tasks", "Tasks", "fa-list-check"],
         ["email", "Email updates", "fa-envelope"]]
-        .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"], ["agenda", "Agenda", "fa-bullhorn"]] : [])));
+        .concat(captain ? [["plan", "Plan sessions", "fa-calendar-plus"], ["teamaway", "Who's away", "fa-user-clock"], ["agenda", "Agenda", "fa-bullhorn"]] : [])));
       const views = { meetings: viewParentMeetings, calendar: () => viewCalendar(), away: viewParentAway, volunteers: () => viewVolunteers(!isSelf()),
         email: viewParentEmail, tasks: viewParentTasks };
-      if (captain) { views.plan = () => viewCoachPlan(true); views.agenda = viewAgenda; }
+      if (captain) { views.plan = () => viewCoachPlan(true); views.agenda = viewAgenda; views.teamaway = viewCaptainAway; }
       root.append((views[state.tab] || viewParentMeetings)());
     }
   }
