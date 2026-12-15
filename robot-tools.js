@@ -359,7 +359,15 @@
         h("button", { id: "rt-play", class: "rt-btn primary", type: "button", onclick: () => { anim ? stopAnim() : playRun(); } }, anim ? "\u25a0 Stop" : "\u25b6 Play run"),
         h("label", { class: "rt-small" }, "Speed ", h("select", { "aria-label": "Play speed", onchange: (e) => { playSpeed = +e.target.value; } },
           [[0.25, "\u00bc\u00d7"], [0.5, "\u00bd\u00d7"], [1, "Real"], [2, "2\u00d7"]].map(([v, l]) => h("option", { value: v, selected: v === playSpeed }, l))))),
-      h("div", { class: "rt-canvasbox" },
+      h("div", { class: "rt-row rt-noprint", style: "margin:0 0 8px" },
+        h("button", { class: "rt-btn" + (show3d ? "" : " primary"), type: "button", onclick: () => { show3d = false; renderPlanner(); } }, "2D map"),
+        h("button", { class: "rt-btn" + (show3d ? " primary" : ""), type: "button", onclick: () => { show3d = true; renderPlanner(); } }, "3D map"),
+        show3d ? h("span", { class: "rt-row" },
+          h("span", { class: "rt-muted rt-small" }, "View: "),
+          [["angle", "Angled"], ["top", "Top"], ["home", "From home"]].map(([k, l]) => h("button", { class: "rt-btn", type: "button", onclick: () => { if (field3d) field3d.view(k); } }, l)),
+          h("span", { class: "rt-muted rt-small" }, " · drag to turn, scroll to zoom, click a mission for its photo. Draw in 2D; the 3D map follows.")) : null),
+      h("div", { id: "rt-3d", class: "rt-3dbox", hidden: !show3d }),
+      h("div", { class: "rt-canvasbox", hidden: show3d },
         h("canvas", { id: "rt-field", class: "rt-canvas", width: 1600, height: Math.round(1600 * MAT_H / MAT_W), "aria-label": "Field. Use the tools to draw lines, angles and robot positions." }),
         h("div", { id: "rt-readout", class: "rt-readout" }, "Move over the mat")),
       h("details", { class: "rt-noprint", open: sizeOpen, ontoggle: (e) => { sizeOpen = e.target.open; } },
@@ -409,6 +417,8 @@
     planner.replaceChildren(h("div", { class: "rt-grid" }, h("div", {}, runsCard, fieldCard, codeCard), side));
     updateTotals();
     setupCanvas();
+    if (field3d) { field3d.dispose(); field3d = null; }
+    if (show3d) mount3d();
     drawField();
 
     function updateTotals() {
@@ -428,7 +438,7 @@
 
   // ---------- field drawing (all positions in mm; origin = top-left corner of the mat) ----------
   const MAT_W = 2019, MAT_H = 1143;     // mat about 79.5 x 45 in (93 in table minus two 6.75 in storage areas)
-  let anim = null, playSpeed = 0.5, tool = "line", draft = null, showNums = true, showBot = true, sizeOpen = true, fullScreen = false, lastHeading = 0;
+  let show3d = false, field3d = null, anim = null, playSpeed = 0.5, tool = "line", draft = null, showNums = true, showBot = true, sizeOpen = true, fullScreen = false, lastHeading = 0;
   let fieldImg = null;
   (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg?v=2"; })();
   function normPlan() {
@@ -535,6 +545,18 @@
     });
     if (turned) items.push({ t: "robot", x: Math.round(x), y: Math.round(y), h: Math.round(hd * 10) / 10 });
     r.items = items; lastHeading = hd; draft = null; savePlan(); drawField();
+  }
+
+  // ---------- 3D map (extra view; the 2D map stays the drawing surface) ----------
+  window.rtPlanner = { plan: () => plan, activeRun: () => activeRun, anim: () => anim, lineH, SPOTS, missionName, MAT_W, MAT_H, RUN_COLORS };
+  function mount3d() {
+    const box = document.getElementById("rt-3d");
+    if (!box) return;
+    box.textContent = "Loading 3D map\u2026";
+    import("./planner3d.js?v=1").then((m) => {
+      if (!show3d || !document.body.contains(box)) return;
+      box.textContent = ""; field3d = new m.Field3D(box);
+    }).catch(() => { box.textContent = "The 3D map could not load (it needs an internet connection and WebGL)."; });
   }
 
   // ---------- play the run: the robot drives the drawn path on the mat ----------
