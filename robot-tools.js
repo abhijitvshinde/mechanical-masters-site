@@ -281,7 +281,7 @@
     "10b": [0.54, 0.31]
   };
   const DOCKS = [[0.94, 0.1], [0.49, 0.42], [0.63, 0.87]];
-  const RUN_COLORS = ["#a6e22e", "#38bdf8", "#ffc94a", "#f472b6", "#a78bfa", "#fb923c", "#34d399", "#f87171"];
+  const RUN_COLORS = ["#ff2bd6", "#ffd400", "#00e5ff", "#ff6a00", "#ffffff", "#b388ff", "#ff3b3b", "#7cff00"];  // bright, easy to see on the green mat
   const MISSION_IDS = MISSIONS.filter((m) => m.id.startsWith("M")).map((m) => m.id);
   const missionMax = Object.fromEntries(MISSIONS.map((m) => [m.id, m.max]));
   const missionName = Object.fromEntries(MISSIONS.map((m) => [m.id, m.name]));
@@ -350,12 +350,13 @@
         h("button", { class: "rt-btn", type: "button", onclick: () => { plan.runs[activeRun].items.pop(); draft = null; savePlan(); drawField(); } }, "Undo"),
         h("button", { class: "rt-btn", type: "button", onclick: () => { if (confirm("Clear everything drawn for run " + (activeRun + 1) + "?")) { plan.runs[activeRun].items = []; savePlan(); drawField(); } } }, "Clear run"),
         h("label", { class: "rt-small" }, h("input", { type: "checkbox", checked: showNums, onchange: (e) => { showNums = e.target.checked; drawField(); } }), " Mission numbers"),
+        h("label", { class: "rt-small" }, h("input", { type: "checkbox", checked: showBot, onchange: (e) => { showBot = e.target.checked; drawField(); } }), " Robot on path"),
         h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + " run " + (activeRun + 1) + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture")),
       h("div", { class: "rt-canvasbox" },
         h("canvas", { id: "rt-field", class: "rt-canvas", width: 1600, height: Math.round(1600 * MAT_H / MAT_W), "aria-label": "Field. Use the tools to draw lines, angles and robot positions." }),
         h("div", { id: "rt-readout", class: "rt-readout" }, "Move over the mat")),
-      h("details", { class: "rt-noprint", open: tool === "robot" },
-        h("summary", { class: "rt-small" }, "Robot size (mm)"),
+      h("details", { class: "rt-noprint", open: sizeOpen, ontoggle: (e) => { sizeOpen = e.target.open; } },
+        h("summary", {}, h("b", {}, "Our robot size (mm)"), h("span", { class: "rt-muted rt-small" }, " · the robot is drawn at the end of every line, facing the way it drove")),
         h("div", { class: "rt-row", style: "margin-top:8px" },
           num("w", "Width", 50, 400), num("l", "Length", 50, 400),
           num("arm", "Front arm length", 0, 400), num("armW", "Arm width", 5, 300),
@@ -401,7 +402,7 @@
 
   // ---------- field drawing (all positions in mm; origin = top-left corner of the mat) ----------
   const MAT_W = 2019, MAT_H = 1143;     // mat about 79.5 x 45 in (93 in table minus two 6.75 in storage areas)
-  let tool = "line", draft = null, showNums = true, fullScreen = false, lastHeading = 0;
+  let tool = "line", draft = null, showNums = true, showBot = true, sizeOpen = true, fullScreen = false, lastHeading = 0;
   let fieldImg = null;
   (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg?v=2"; })();
   function normPlan() {
@@ -442,6 +443,11 @@
     return best ? best.slice() : q;
   }
   const fmtH = (x) => Math.round(x) % 360 + "\u00b0";
+  function headingBefore(items, idx) {
+    for (let j = idx - 1; j >= 0; j--) { const p = items[j]; if (p.t === "line") return heading(p.a, p.b); if (p.t === "robot") return p.h; }
+    return null;
+  }
+  const turnText = (from, to) => { let d = ((to - from + 540) % 360) - 180; d = Math.round(d); return d === 0 ? "straight" : (d > 0 ? "turn right " : "turn left ") + Math.abs(d) + "\u00b0"; };
   function angleAt(a, b, c) {
     let d = Math.abs(Math.atan2(a[1] - b[1], a[0] - b[0]) - Math.atan2(c[1] - b[1], c[0] - b[0])) * 180 / Math.PI;
     return d > 180 ? 360 - d : d;
@@ -460,7 +466,7 @@
       const q = mm(e); c.setPointerCapture(e.pointerId); down = true;
       if (tool === "pen") draft = { t: "pen", pts: [q] };
       else if (tool === "line") { const s0 = snapPoint(q); draft = { t: "line", a: s0, b: s0 }; }
-      else if (tool === "robot") { const s0 = snapPoint(q); draft = { t: "robot", x: s0[0], y: s0[1], h: lastHeading }; }
+      else if (tool === "robot") { const s0 = snapPoint(q); const hb = headingBefore(run().items, run().items.length); draft = { t: "robot", x: s0[0], y: s0[1], h: hb == null ? lastHeading : hb }; }
       else if (tool === "angle") {
         const s0 = snapPoint(q);
         if (!draft || draft.t !== "angle") draft = { t: "angle", pts: [s0, s0] };
@@ -472,7 +478,7 @@
       const q = mm(e);
       let msg = where(q);
       if (draft && draft.t === "pen" && down) draft.pts.push(q);
-      if (draft && draft.t === "line" && down) { draft.b = snapDir(draft.a, q, e.shiftKey); msg = Math.round(dist(draft.a, draft.b)) + " mm \u00b7 heading " + fmtH(heading(draft.a, draft.b)); }
+      if (draft && draft.t === "line" && down) { draft.b = snapDir(draft.a, q, e.shiftKey); const hb = headingBefore(run().items, run().items.length); msg = Math.round(dist(draft.a, draft.b)) + " mm \u00b7 heading " + fmtH(heading(draft.a, draft.b)) + (hb == null ? "" : " \u00b7 " + turnText(hb, heading(draft.a, draft.b))); }
       if (draft && draft.t === "robot" && down && dist([draft.x, draft.y], q) > 15) {
         draft.h = e.shiftKey ? Math.round(heading([draft.x, draft.y], q) / 15) * 15 : heading([draft.x, draft.y], q);
         msg = "Robot at " + where([draft.x, draft.y]) + " \u00b7 heading " + fmtH(draft.h);
@@ -489,7 +495,7 @@
       if (!down) return; down = false;
       if (!draft) return;
       if (draft.t === "pen") { if (draft.pts.length > 1) commit({ t: "pen", pts: draft.pts.filter((z, i) => i % 2 === 0 || i === draft.pts.length - 1).map((z) => [Math.round(z[0]), Math.round(z[1])]) }); else draft = null; }
-      else if (draft.t === "line") { if (dist(draft.a, draft.b) > 5) commit({ t: "line", a: draft.a.map(Math.round), b: draft.b.map(Math.round) }); else draft = null; }
+      else if (draft.t === "line") { if (dist(draft.a, draft.b) > 5) { lastHeading = heading(draft.a, draft.b); commit({ t: "line", a: draft.a.map(Math.round), b: draft.b.map(Math.round) }); } else draft = null; }
       else if (draft.t === "robot") { lastHeading = draft.h; commit({ t: "robot", x: Math.round(draft.x), y: Math.round(draft.y), h: Math.round(draft.h * 10) / 10 }); }
       drawField();
     };
@@ -518,13 +524,13 @@
     plan.runs.forEach((r, i) => {
       const col = RUN_COLORS[i % RUN_COLORS.length], on = i === activeRun;
       g.globalAlpha = on ? 1 : 0.4;
-      r.items.forEach((it) => drawItem(g, it, col, k, on));
+      r.items.forEach((it, j) => drawItem(g, it, col, k, on, headingBefore(r.items, j)));
       g.globalAlpha = 1;
     });
     if (draft) {
       const col = RUN_COLORS[activeRun % RUN_COLORS.length];
       if (draft.t === "angle") { const [a, b, c2] = draft.pts; drawItem(g, draft.pts.length === 3 ? { t: "angle", a, b, c: c2 } : { t: "line", a, b, ghost: true }, col, k, true); }
-      else drawItem(g, draft, col, k, true);
+      else drawItem(g, draft, col, k, true, headingBefore(plan.runs[activeRun].items, plan.runs[activeRun].items.length));
     }
   }
   function label(g, text, x, y) {
@@ -540,39 +546,51 @@
     g.beginPath(); g.moveTo(x, y); g.lineTo(x - 18 * Math.cos(ang - 0.45), y - 18 * Math.sin(ang - 0.45));
     g.moveTo(x, y); g.lineTo(x - 18 * Math.cos(ang + 0.45), y - 18 * Math.sin(ang + 0.45)); g.stroke();
   }
-  function drawItem(g, it, col, k, on) {
+  // Dark outline first, then the colour on top, so lines stand out on any part of the mat.
+  function haloStroke(g, col) {
+    const w = g.lineWidth; g.save(); g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = w + 5; g.stroke(); g.restore();
+    g.strokeStyle = col; g.stroke();
+  }
+  function robotShape(g, x, y, h, col, k, ghost) {
+    const R = plan.robot;
+    g.save(); g.translate(x * k, y * k); g.rotate(h * Math.PI / 180); g.scale(k, k);
+    if (ghost) g.setLineDash([12, 8]);
+    const rect = (rx, ry, w, hh) => { g.fillStyle = col + (ghost ? "33" : "55"); g.fillRect(rx, ry, w, hh); g.lineWidth = 6 / k; g.strokeStyle = "rgba(0,0,0,.8)"; g.strokeRect(rx, ry, w, hh); g.lineWidth = 3 / k; g.strokeStyle = col; g.strokeRect(rx, ry, w, hh); };
+    rect(-R.w / 2, -R.l / 2, R.w, R.l);
+    if (R.arm > 0) rect(-R.armW / 2, -R.l / 2 - R.arm, R.armW, R.arm);
+    if (R.side === "left" || R.side === "both") rect(-R.w / 2 - R.sideW, -R.l / 2, R.sideW, R.sideL);
+    if (R.side === "right" || R.side === "both") rect(R.w / 2, -R.l / 2, R.sideW, R.sideL);
+    g.setLineDash([]);
+    g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -R.l / 2 + 12); g.lineTo(-R.w / 6, -R.l / 2 + 12 + R.w / 5); g.lineTo(R.w / 6, -R.l / 2 + 12 + R.w / 5); g.closePath(); g.fill();
+    g.restore();
+  }
+  function drawItem(g, it, col, k, on, hBefore) {
     g.strokeStyle = col; g.fillStyle = col; g.lineCap = g.lineJoin = "round";
     if (it.t === "pen") {
       if (it.pts.length < 2) return;
       g.lineWidth = on ? 5 : 3; g.beginPath(); g.moveTo(it.pts[0][0] * k, it.pts[0][1] * k);
-      it.pts.forEach(([x, y]) => g.lineTo(x * k, y * k)); g.stroke();
+      it.pts.forEach(([x, y]) => g.lineTo(x * k, y * k)); haloStroke(g, col);
       arrowHead(g, it.pts[it.pts.length - 2], it.pts[it.pts.length - 1], k);
     } else if (it.t === "line") {
-      g.lineWidth = on ? 5 : 3; g.setLineDash(it.ghost ? [10, 8] : []);
-      g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); g.stroke(); g.setLineDash([]);
+      const hd = heading(it.a, it.b);
+      if (!it.ghost && on && showBot) robotShape(g, it.b[0], it.b[1], hd, col, k, true);
+      g.lineWidth = on ? 6 : 4; g.setLineDash(it.ghost ? [10, 8] : []);
+      g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); haloStroke(g, col); g.setLineDash([]);
       [it.a, it.b].forEach(([x, y]) => { g.beginPath(); g.arc(x * k, y * k, 5, 0, Math.PI * 2); g.fill(); });
       if (!it.ghost) {
         arrowHead(g, it.a, it.b, k);
-        if (on) label(g, Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(heading(it.a, it.b)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
+        if (on) label(g, Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(hd) + (hBefore == null ? "" : " \u00b7 " + turnText(hBefore, hd)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
       }
     } else if (it.t === "angle") {
       g.lineWidth = 3; g.setLineDash([8, 6]);
-      g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); g.lineTo(it.c[0] * k, it.c[1] * k); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); g.lineTo(it.c[0] * k, it.c[1] * k); haloStroke(g, col); g.setLineDash([]);
       const a1 = Math.atan2(it.a[1] - it.b[1], it.a[0] - it.b[0]), a2 = Math.atan2(it.c[1] - it.b[1], it.c[0] - it.b[0]);
       let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-      g.beginPath(); g.arc(it.b[0] * k, it.b[1] * k, 40, a1, a1 + d, d < 0); g.stroke();
+      g.beginPath(); g.arc(it.b[0] * k, it.b[1] * k, 40, a1, a1 + d, d < 0); haloStroke(g, col);
       const deg = angleAt(it.a, it.b, it.c);
       if (on) label(g, deg.toFixed(1) + "\u00b0 (turn " + (180 - deg).toFixed(1) + "\u00b0)", it.b[0] * k + 70 * Math.cos(a1 + d / 2), it.b[1] * k + 70 * Math.sin(a1 + d / 2));
     } else if (it.t === "robot") {
-      const R = plan.robot;
-      g.save(); g.translate(it.x * k, it.y * k); g.rotate(it.h * Math.PI / 180); g.scale(k, k);
-      const rect = (x, y, w, hh) => { g.fillStyle = col + "55"; g.fillRect(x, y, w, hh); g.lineWidth = 3 / k; g.strokeStyle = col; g.strokeRect(x, y, w, hh); };
-      rect(-R.w / 2, -R.l / 2, R.w, R.l);
-      if (R.arm > 0) rect(-R.armW / 2, -R.l / 2 - R.arm, R.armW, R.arm);
-      if (R.side === "left" || R.side === "both") rect(-R.w / 2 - R.sideW, -R.l / 2, R.sideW, R.sideL);
-      if (R.side === "right" || R.side === "both") rect(R.w / 2, -R.l / 2, R.sideW, R.sideL);
-      g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -R.l / 2 + 12); g.lineTo(-R.w / 6, -R.l / 2 + 12 + R.w / 5); g.lineTo(R.w / 6, -R.l / 2 + 12 + R.w / 5); g.closePath(); g.fill();
-      g.restore();
+      robotShape(g, it.x, it.y, it.h, col, k, false);
       g.fillStyle = "#fff"; g.beginPath(); g.arc(it.x * k, it.y * k, 4, 0, Math.PI * 2); g.fill();
       if (on) label(g, fmtH(it.h), it.x * k, it.y * k + (plan.robot.l / 2 + 40) * k);
     }
