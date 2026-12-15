@@ -395,7 +395,7 @@
           if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => {}); } }, "Copy code")),
       h("p", { class: "rt-muted rt-small" }, "Made from the lines you drew, in order. Turns go from the robot's heading to each new line. Paste it into code.pybricks.com, then test and fine-tune on the real mat."),
       h("pre", { id: "rt-code", class: "rt-code" }),
-      h("details", { style: "margin-top:10px" },
+      h("details", { style: "margin-top:10px", open: true },
         h("summary", {}, h("b", {}, "Paste our code \u2192 draw it on the field")),
         h("p", { class: "rt-muted rt-small" }, "Paste a Pybricks program. Every robot.straight() and robot.turn() is drawn for run " + (activeRun + 1) + ". It starts from the first robot you placed on this run (use the Robot tool first), or else from the " + (plan.runs[activeRun].side === "right" ? "right" : "left") + " home area facing up the mat. Negative straights are drawn as backing up."),
         h("textarea", { id: "rt-import", rows: 8, spellcheck: "false", class: "rt-code", style: "width:100%;box-sizing:border-box", placeholder: "robot.straight(200)\nrobot.turn(40)\n..." }),
