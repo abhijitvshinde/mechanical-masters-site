@@ -293,6 +293,7 @@
   const savePlan = () => save("plan", plan);
 
   function renderPlanner() {
+    anim = null;   // re-drawing the planner stops any playback
     normPlan();
     const used = {};
     plan.runs.forEach((r, i) => r.missions.forEach((m) => { used[m] = i; }));
@@ -354,7 +355,10 @@
         h("button", { class: "rt-btn", type: "button", onclick: () => { if (confirm("Clear everything drawn for run " + (activeRun + 1) + "?")) { plan.runs[activeRun].items = []; savePlan(); drawField(); } } }, "Clear run"),
         h("label", { class: "rt-small" }, h("input", { type: "checkbox", checked: showNums, onchange: (e) => { showNums = e.target.checked; drawField(); } }), " Mission numbers"),
         h("label", { class: "rt-small" }, h("input", { type: "checkbox", checked: showBot, onchange: (e) => { showBot = e.target.checked; drawField(); } }), " Robot on path"),
-        h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + " run " + (activeRun + 1) + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture")),
+        h("button", { class: "rt-btn", type: "button", onclick: () => { const c = document.getElementById("rt-field"); const a = h("a", { href: c.toDataURL("image/png"), download: (plan.name || "plan") + " run " + (activeRun + 1) + ".png" }); document.body.append(a); a.click(); a.remove(); } }, "Save picture"),
+        h("button", { id: "rt-play", class: "rt-btn primary", type: "button", onclick: () => { anim ? stopAnim() : playRun(); } }, anim ? "\u25a0 Stop" : "\u25b6 Play run"),
+        h("label", { class: "rt-small" }, "Speed ", h("select", { "aria-label": "Play speed", onchange: (e) => { playSpeed = +e.target.value; } },
+          [[0.25, "\u00bc\u00d7"], [0.5, "\u00bd\u00d7"], [1, "Real"], [2, "2\u00d7"]].map(([v, l]) => h("option", { value: v, selected: v === playSpeed }, l))))),
       h("div", { class: "rt-canvasbox" },
         h("canvas", { id: "rt-field", class: "rt-canvas", width: 1600, height: Math.round(1600 * MAT_H / MAT_W), "aria-label": "Field. Use the tools to draw lines, angles and robot positions." }),
         h("div", { id: "rt-readout", class: "rt-readout" }, "Move over the mat")),
@@ -424,7 +428,7 @@
 
   // ---------- field drawing (all positions in mm; origin = top-left corner of the mat) ----------
   const MAT_W = 2019, MAT_H = 1143;     // mat about 79.5 x 45 in (93 in table minus two 6.75 in storage areas)
-  let tool = "line", draft = null, showNums = true, showBot = true, sizeOpen = true, fullScreen = false, lastHeading = 0;
+  let anim = null, playSpeed = 0.5, tool = "line", draft = null, showNums = true, showBot = true, sizeOpen = true, fullScreen = false, lastHeading = 0;
   let fieldImg = null;
   (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg?v=2"; })();
   function normPlan() {
@@ -533,6 +537,67 @@
     r.items = items; lastHeading = hd; draft = null; savePlan(); drawField();
   }
 
+  // ---------- play the run: the robot drives the drawn path on the mat ----------
+  // Speeds come from the robot.settings in our code (800 mm/s straight, 200 deg/s turns).
+  const STRAIGHT_SPEED = 800, TURN_RATE = 200;
+  function buildSteps() {
+    const items = plan.runs[activeRun].items, steps = [];
+    let pose = null;
+    items.forEach((it) => {
+      if (it.t === "robot") {
+        if (pose && dist([pose.x, pose.y], [it.x, it.y]) < 20) {
+          const d = ((it.h - pose.h + 540) % 360) - 180;
+          if (Math.abs(d) > 0.5) steps.push({ kind: "turn", from: pose, d, cmd: "robot.turn(" + Math.round(d) + ")" });
+        }
+        pose = { x: it.x, y: it.y, h: it.h }; return;
+      }
+      if (it.t !== "line") return;
+      const hd = lineH(it);
+      if (!pose || dist([pose.x, pose.y], it.a) > 20) pose = { x: it.a[0], y: it.a[1], h: hd };
+      const d = ((hd - pose.h + 540) % 360) - 180;
+      if (Math.abs(d) > 0.5) { steps.push({ kind: "turn", from: pose, d, cmd: "robot.turn(" + Math.round(d) + ")" }); pose = { x: pose.x, y: pose.y, h: hd }; }
+      const len = dist(it.a, it.b);
+      steps.push({ kind: "move", from: { x: it.a[0], y: it.a[1], h: hd }, to: { x: it.b[0], y: it.b[1], h: hd }, len,
+        cmd: "robot.straight(" + (it.back ? "-" : "") + Math.round(len) + ")" });
+      pose = { x: it.b[0], y: it.b[1], h: hd };
+    });
+    steps.forEach((s) => { s.ms = (s.kind === "move" ? s.len / STRAIGHT_SPEED : Math.abs(s.d) / TURN_RATE) * 1000 + 150; });
+    return steps;
+  }
+  function playRun() {
+    const steps = buildSteps();
+    if (!steps.length) { alert("Draw some lines for run " + (activeRun + 1) + " first (or paste code below the field)."); return; }
+    anim = { steps, i: 0, t: 0, last: performance.now(), pose: steps[0].from, trail: [[steps[0].from.x, steps[0].from.y]], cmd: steps[0].cmd };
+    const btn = document.getElementById("rt-play"); if (btn) btn.textContent = "\u25a0 Stop";
+    requestAnimationFrame(frame);
+  }
+  function stopAnim() {
+    anim = null;
+    const btn = document.getElementById("rt-play"); if (btn) btn.textContent = "\u25b6 Play run";
+    drawField();
+  }
+  function frame(now) {
+    if (!anim) return;
+    if (!document.getElementById("rt-field")) { anim = null; return; }
+    anim.t += (now - anim.last) * playSpeed; anim.last = now;
+    let s = anim.steps[anim.i];
+    while (s && anim.t >= s.ms) { anim.t -= s.ms; anim.i++; s = anim.steps[anim.i]; }
+    if (!s) {                       // finished: hold the last pose for a moment, then stop
+      const end = anim.steps[anim.steps.length - 1];
+      anim.pose = end.kind === "move" ? end.to : { x: end.from.x, y: end.from.y, h: end.from.h + end.d };
+      anim.cmd = "Run " + (activeRun + 1) + " done"; drawField();
+      setTimeout(() => { if (anim && anim.i >= anim.steps.length) stopAnim(); }, 1500); return;
+    }
+    const f = Math.min(1, anim.t / (s.ms - 150 || 1)), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;   // speed up, then slow down
+    if (s.kind === "move") {
+      anim.pose = { x: s.from.x + (s.to.x - s.from.x) * e, y: s.from.y + (s.to.y - s.from.y) * e, h: s.from.h };
+      anim.trail.push([anim.pose.x, anim.pose.y]);
+    } else anim.pose = { x: s.from.x, y: s.from.y, h: s.from.h + s.d * e };
+    anim.cmd = (anim.i + 1) + "/" + anim.steps.length + "  " + s.cmd;
+    drawField();
+    requestAnimationFrame(frame);
+  }
+
   function headingBefore(items, idx) {
     for (let j = idx - 1; j >= 0; j--) { const p = items[j]; if (p.t === "line") return lineH(p); if (p.t === "robot") return p.h; }
     return null;
@@ -618,6 +683,15 @@
       r.items.forEach((it, j) => drawItem(g, it, col, k, on, headingBefore(r.items, j)));
       g.globalAlpha = 1;
     });
+    if (anim && anim.pose) {
+      const col = RUN_COLORS[activeRun % RUN_COLORS.length], p = anim.pose;
+      if (anim.trail.length > 1) {
+        g.lineWidth = 4; g.beginPath(); g.moveTo(anim.trail[0][0] * k, anim.trail[0][1] * k);
+        anim.trail.forEach(([x, y]) => g.lineTo(x * k, y * k)); haloStroke(g, "#ffffff");
+      }
+      robotShape(g, p.x, p.y, p.h, col, k, false);
+      label(g, anim.cmd, p.x * k, (p.y - plan.robot.l / 2 - 50) * k);
+    }
     if (draft) {
       const col = RUN_COLORS[activeRun % RUN_COLORS.length];
       if (draft.t === "angle") { const [a, b, c2] = draft.pts; drawItem(g, draft.pts.length === 3 ? { t: "angle", a, b, c: c2 } : { t: "line", a, b, ghost: true }, col, k, true); }
@@ -664,13 +738,13 @@
       arrowHead(g, it.pts[it.pts.length - 2], it.pts[it.pts.length - 1], k);
     } else if (it.t === "line") {
       const hd = lineH(it);
-      if (!it.ghost && on && showBot) robotShape(g, it.b[0], it.b[1], hd, col, k, true);
+      if (!it.ghost && on && showBot && !anim) robotShape(g, it.b[0], it.b[1], hd, col, k, true);
       g.lineWidth = on ? 6 : 4; g.setLineDash(it.ghost ? [10, 8] : []);
       g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); haloStroke(g, col); g.setLineDash([]);
       [it.a, it.b].forEach(([x, y]) => { g.beginPath(); g.arc(x * k, y * k, 5, 0, Math.PI * 2); g.fill(); });
       if (!it.ghost) {
         arrowHead(g, it.a, it.b, k);
-        if (on) label(g, (it.back ? "back " : "") + Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(hd) + (hBefore == null ? "" : " \u00b7 " + turnText(hBefore, hd)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
+        if (on && !anim) label(g, (it.back ? "back " : "") + Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(hd) + (hBefore == null ? "" : " \u00b7 " + turnText(hBefore, hd)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
       }
     } else if (it.t === "angle") {
       g.lineWidth = 3; g.setLineDash([8, 6]);
@@ -681,6 +755,7 @@
       const deg = angleAt(it.a, it.b, it.c);
       if (on) label(g, deg.toFixed(1) + "\u00b0 (turn " + (180 - deg).toFixed(1) + "\u00b0)", it.b[0] * k + 70 * Math.cos(a1 + d / 2), it.b[1] * k + 70 * Math.sin(a1 + d / 2));
     } else if (it.t === "robot") {
+      if (anim) return;   // while playing, only the moving robot is shown
       robotShape(g, it.x, it.y, it.h, col, k, false);
       g.fillStyle = "#fff"; g.beginPath(); g.arc(it.x * k, it.y * k, 4, 0, Math.PI * 2); g.fill();
       if (on) label(g, fmtH(it.h), it.x * k, it.y * k + (plan.robot.l / 2 + 40) * k);
