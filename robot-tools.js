@@ -332,6 +332,9 @@
     const R = plan.robot;
     const num = (key, label, min, max) => h("label", { class: "rt-small" }, label + " ",
       h("input", { type: "number", min, max, value: R[key], "aria-label": label + " in mm", oninput: (e) => { R[key] = Math.max(min, Math.min(max, +e.target.value || 0)); savePlan(); drawField(); } }));
+    const portSel = (key, label) => h("label", { class: "rt-small" }, label + " ",
+      h("select", { onchange: (e) => { R[key] = e.target.value; savePlan(); updateCode(); } },
+        ["A", "B", "C", "D", "E", "F"].map((p) => h("option", { value: p, selected: R[key] === p }, p))));
     const toolBtn = (id, label, tip) => h("button", { class: "rt-btn" + (tool === id ? " primary" : ""), type: "button", title: tip,
       onclick: () => { tool = id; draft = null; renderPlanner(); } }, label);
     const fieldCard = h("div", { class: "rt-card rt-fieldwrap" + (fullScreen ? " rt-fs" : ""), id: "rt-fieldwrap" },
@@ -362,7 +365,10 @@
           num("arm", "Front arm length", 0, 400), num("armW", "Arm width", 5, 300),
           h("label", { class: "rt-small" }, "Side block ", h("select", { onchange: (e) => { R.side = e.target.value; savePlan(); drawField(); } },
             [["none", "None"], ["left", "Left"], ["right", "Right"], ["both", "Both"]].map(([v, t]) => h("option", { value: v, selected: R.side === v }, t)))),
-          num("sideW", "Block sticks out", 5, 300), num("sideL", "Block length", 5, 400))),
+          num("sideW", "Block sticks out", 5, 300), num("sideL", "Block length", 5, 400)),
+        h("div", { class: "rt-row", style: "margin-top:8px" },
+          portSel("rightPort", "Right motor port"), portSel("leftPort", "Left motor port (reversed)"),
+          num("wheel", "Wheel diameter", 20, 200), num("axle", "Axle track", 50, 400))),
       h("p", { class: "rt-muted rt-small" }, "Official BIOGLOW mat, about 2019 x 1143 mm (79.5 x 45 in). X is measured from the left wall, Y from the home (bottom) wall. Heading 0\u00b0 points straight up the mat, 90\u00b0 to the right."));
 
     const side = h("div", { class: "rt-side" },
@@ -380,7 +386,23 @@
             h("button", { class: "rt-btn danger", type: "button", "aria-label": "Delete " + p.name, onclick: () => { plans.splice(i, 1); save("plans", plans); renderPlanner(); } }, "✕"))))) :
           h("p", { class: "rt-muted rt-small" }, "No saved plans yet.")));
 
-    planner.replaceChildren(h("div", { class: "rt-grid" }, h("div", {}, runsCard, fieldCard), side));
+    const codeCard = h("div", { class: "rt-card rt-noprint" },
+      h("div", { class: "rt-row", style: "justify-content:space-between" },
+        h("h3", {}, "Pybricks code for run " + (activeRun + 1)),
+        h("button", { class: "rt-btn primary", type: "button", onclick: (e) => {
+          const t = document.getElementById("rt-code").textContent, b = e.target;
+          const done = () => { b.textContent = "Copied ✓"; setTimeout(() => { b.textContent = "Copy code"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => {}); } }, "Copy code")),
+      h("p", { class: "rt-muted rt-small" }, "Made from the lines you drew, in order. Turns go from the robot's heading to each new line. Paste it into code.pybricks.com, then test and fine-tune on the real mat."),
+      h("pre", { id: "rt-code", class: "rt-code" }),
+      h("details", { style: "margin-top:10px" },
+        h("summary", {}, h("b", {}, "Paste our code \u2192 draw it on the field")),
+        h("p", { class: "rt-muted rt-small" }, "Paste a Pybricks program. Every robot.straight() and robot.turn() is drawn for run " + (activeRun + 1) + ". It starts from the first robot you placed on this run (use the Robot tool first), or else from the " + (plan.runs[activeRun].side === "right" ? "right" : "left") + " home area facing up the mat. Negative straights are drawn as backing up."),
+        h("textarea", { id: "rt-import", rows: 8, spellcheck: "false", class: "rt-code", style: "width:100%;box-sizing:border-box", placeholder: "robot.straight(200)\nrobot.turn(40)\n..." }),
+        h("div", { class: "rt-row", style: "margin-top:8px" },
+          h("button", { class: "rt-btn primary", type: "button", onclick: () => importCode(document.getElementById("rt-import").value) }, "Draw this code"))));
+
+    planner.replaceChildren(h("div", { class: "rt-grid" }, h("div", {}, runsCard, fieldCard, codeCard), side));
     updateTotals();
     setupCanvas();
     drawField();
@@ -406,7 +428,8 @@
   let fieldImg = null;
   (function () { const im = new Image(); im.onload = () => { fieldImg = im; drawField(); }; im.src = "assets/field-mat.jpg?v=2"; })();
   function normPlan() {
-    plan.robot = Object.assign({ w: 180, l: 200, arm: 100, armW: 40, side: "none", sideW: 40, sideL: 80 }, plan.robot || {});
+    plan.robot = Object.assign({ w: 180, l: 200, arm: 100, armW: 40, side: "none", sideW: 40, sideL: 80,
+      rightPort: "B", leftPort: "F", wheel: 60, axle: 121 }, plan.robot || {});   // ports + wheels from the team's Dec 2026 robot code
     plan.runs.forEach((r) => {
       if (!r.items) r.items = (r.paths || []).filter((q) => q.length > 1).map((q) => ({ t: "pen", pts: q.map(([x, y]) => [x * MAT_W, y * MAT_H]) }));
       delete r.paths;
@@ -429,6 +452,7 @@
 
   const heading = (a, b) => ((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI) + 360) % 360;
   const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const lineH = (it) => (heading(it.a, it.b) + (it.back ? 180 : 0)) % 360;   // the way the robot faces on this line
   function snapDir(a, b, on) {
     if (!on) return b;
     const len = dist(a, b), hd = Math.round(heading(a, b) / 15) * 15 * Math.PI / 180;
@@ -443,8 +467,74 @@
     return best ? best.slice() : q;
   }
   const fmtH = (x) => Math.round(x) % 360 + "\u00b0";
+  // Turn the drawn lines of the active run into a Pybricks program (DriveBase straight / turn).
+  function updateCode() {
+    const box = document.getElementById("rt-code");
+    if (!box) return;
+    const R = plan.robot, items = plan.runs[activeRun].items;
+    const out = [
+      "from pybricks.hubs import PrimeHub",
+      "from pybricks.pupdevices import Motor",
+      "from pybricks.parameters import Direction, Port",
+      "from pybricks.robotics import DriveBase",
+      "",
+      "hub = PrimeHub()",
+      "right_motor = Motor(Port." + R.rightPort + ")",
+      "left_motor = Motor(Port." + R.leftPort + ", Direction.COUNTERCLOCKWISE)",
+      "",
+      "robot = DriveBase(left_motor, right_motor, " + R.wheel + ", " + R.axle + ")",
+      "",
+      "robot.settings(",
+      "straight_speed=800,",
+      "straight_acceleration=600,",
+      "turn_rate=200,",
+      "turn_acceleration=160",
+      ")",
+      "robot.use_gyro(True)",
+      "",
+      "# " + (plan.name || "Plan") + " - run " + (activeRun + 1) + (plan.runs[activeRun].missions.length ? " (" + plan.runs[activeRun].missions.join(", ") + ")" : "")];
+    let h0 = null, end = null, n = 0;
+    items.forEach((it) => {
+      if (it.t === "robot") { h0 = it.h; end = [it.x, it.y]; return; }
+      if (it.t !== "line") return;
+      const hd = lineH(it);
+      if (end && dist(end, it.a) > 20) out.push("# note: this line starts " + Math.round(dist(end, it.a)) + " mm away from where the robot stopped");
+      if (h0 != null) { const d = Math.round(((hd - h0 + 540) % 360) - 180); if (d) out.push("robot.turn(" + d + ")"); }
+      out.push("robot.straight(" + (it.back ? "-" : "") + Math.round(dist(it.a, it.b)) + ")");
+      h0 = hd; end = it.b; n++;
+    });
+    if (!n) out.push("# Draw lines on the field for this run and the moves appear here.");
+    box.textContent = out.join("\n");
+  }
+
+  // Read robot.straight / robot.turn from a pasted program and draw them as lines for the active run.
+  function importCode(src) {
+    const moves = [];
+    src.split(/\r?\n/).forEach((ln) => {
+      const s = ln.replace(/#.*/, "");
+      const m = s.match(/\.\s*(straight|turn)\s*\(\s*(-?\d+(?:\.\d+)?)\s*\)/);
+      if (m) moves.push([m[1], +m[2]]);
+    });
+    if (!moves.length) { alert("No robot.straight(...) or robot.turn(...) found in that code."); return; }
+    const r = plan.runs[activeRun];
+    const start = r.items.find((it) => it.t === "robot") ||
+      { t: "robot", x: r.side === "right" ? MAT_W - 200 : 200, y: MAT_H - 150, h: 0 };
+    if (r.items.some((it) => it !== start) && !confirm("Replace what is drawn for run " + (activeRun + 1) + " with this code?")) return;
+    let x = start.x, y = start.y, hd = start.h, turned = false;
+    const items = [{ t: "robot", x: start.x, y: start.y, h: start.h }];
+    moves.forEach(([kind, v]) => {
+      if (kind === "turn") { hd = (hd + v + 3600) % 360; turned = true; return; }
+      const rad = hd * Math.PI / 180, nx = x + v * Math.sin(rad), ny = y - v * Math.cos(rad);
+      const r1 = (v) => Math.round(v * 10) / 10, a = [r1(x), r1(y)], b = [r1(nx), r1(ny)];
+      items.push(v < 0 ? { t: "line", a, b, back: true } : { t: "line", a, b });
+      x = nx; y = ny; turned = false;
+    });
+    if (turned) items.push({ t: "robot", x: Math.round(x), y: Math.round(y), h: Math.round(hd * 10) / 10 });
+    r.items = items; lastHeading = hd; draft = null; savePlan(); drawField();
+  }
+
   function headingBefore(items, idx) {
-    for (let j = idx - 1; j >= 0; j--) { const p = items[j]; if (p.t === "line") return heading(p.a, p.b); if (p.t === "robot") return p.h; }
+    for (let j = idx - 1; j >= 0; j--) { const p = items[j]; if (p.t === "line") return lineH(p); if (p.t === "robot") return p.h; }
     return null;
   }
   const turnText = (from, to) => { let d = ((to - from + 540) % 360) - 180; d = Math.round(d); return d === 0 ? "straight" : (d > 0 ? "turn right " : "turn left ") + Math.abs(d) + "\u00b0"; };
@@ -521,6 +611,7 @@
         g.globalAlpha = 1; g.fillStyle = done.has(mid) ? "#06121f" : "#fff"; g.fillText(mid.slice(1), x * W, y * H + 6);
       });
     }
+    updateCode();
     plan.runs.forEach((r, i) => {
       const col = RUN_COLORS[i % RUN_COLORS.length], on = i === activeRun;
       g.globalAlpha = on ? 1 : 0.4;
@@ -572,14 +663,14 @@
       it.pts.forEach(([x, y]) => g.lineTo(x * k, y * k)); haloStroke(g, col);
       arrowHead(g, it.pts[it.pts.length - 2], it.pts[it.pts.length - 1], k);
     } else if (it.t === "line") {
-      const hd = heading(it.a, it.b);
+      const hd = lineH(it);
       if (!it.ghost && on && showBot) robotShape(g, it.b[0], it.b[1], hd, col, k, true);
       g.lineWidth = on ? 6 : 4; g.setLineDash(it.ghost ? [10, 8] : []);
       g.beginPath(); g.moveTo(it.a[0] * k, it.a[1] * k); g.lineTo(it.b[0] * k, it.b[1] * k); haloStroke(g, col); g.setLineDash([]);
       [it.a, it.b].forEach(([x, y]) => { g.beginPath(); g.arc(x * k, y * k, 5, 0, Math.PI * 2); g.fill(); });
       if (!it.ghost) {
         arrowHead(g, it.a, it.b, k);
-        if (on) label(g, Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(hd) + (hBefore == null ? "" : " \u00b7 " + turnText(hBefore, hd)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
+        if (on) label(g, (it.back ? "back " : "") + Math.round(dist(it.a, it.b)) + " mm \u00b7 " + fmtH(hd) + (hBefore == null ? "" : " \u00b7 " + turnText(hBefore, hd)), (it.a[0] + it.b[0]) / 2 * k, (it.a[1] + it.b[1]) / 2 * k - 18);
       }
     } else if (it.t === "angle") {
       g.lineWidth = 3; g.setLineDash([8, 6]);
