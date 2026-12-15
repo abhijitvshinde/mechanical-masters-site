@@ -45,6 +45,7 @@
     document.querySelectorAll(".rt-panel").forEach((p) => p.classList.toggle("on", p.id === "rt-" + id));
     if (id === "planner") drawField();
     if (id === "tournament") renderTournament();
+    if (id === "lab") mountLab();
     try { history.replaceState(null, "", "#" + id); } catch (e) { /* ignore */ }
   }
   tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
@@ -559,6 +560,15 @@
     }).catch(() => { box.textContent = "The 3D map could not load (it needs an internet connection and WebGL)."; });
   }
 
+  // ---------- Robot Lab tab: code -> 3D robot (robotlab.js loads on first open) ----------
+  function mountLab() {
+    const box = document.getElementById("rt-lab");
+    if (!box || mountLab.done) return;
+    mountLab.done = true; box.textContent = "Loading Robot Lab\u2026";
+    import("./robotlab.js?v=1").then((m) => m.mount(box))
+      .catch(() => { mountLab.done = false; box.textContent = "Robot Lab could not load (it needs an internet connection and WebGL)."; });
+  }
+
   // ---------- play the run: the robot drives the drawn path on the mat ----------
   // Speeds come from the robot.settings in our code (800 mm/s straight, 200 deg/s turns).
   const STRAIGHT_SPEED = 800, TURN_RATE = 200;
@@ -968,6 +978,6 @@
   renderPlanner();
   renderRubrics();
   renderTournament();
-  const start = (location.hash.match(/^#(scorer|planner|rubrics|tournament)/) || [])[1];
+  const start = (location.hash.match(/^#(scorer|planner|lab|rubrics|tournament)/) || [])[1];
   if (start) showTab(start);
 })();

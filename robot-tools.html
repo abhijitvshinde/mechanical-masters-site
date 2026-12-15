@@ -96,6 +96,34 @@
   .rt-3dcard[hidden]{display:none}
   .rt-3dcard img{width:100%;border-radius:8px}
   .rt-3dcard button{position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+  .rt-wrap .lab-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;margin-top:14px}
+  @media (max-width:900px){.rt-wrap .lab-grid{grid-template-columns:1fr}}
+  .rt-wrap .lab-left,.lab-right{display:grid;gap:10px;align-content:start;min-width:0}
+  .rt-wrap .lab-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .rt-wrap .lab-grow{flex:1}
+  .rt-wrap .lab-btn{padding:6px 12px;font-size:.88rem}
+  .rt-wrap .lab-btn.on{outline:2px solid #a6e22e}
+  .rt-wrap .lab-editor{display:flex;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:#06121f;overflow:hidden;height:470px}
+  .rt-wrap .lab-gutter{margin:0;padding:10px 6px;min-width:34px;text-align:right;color:#5b6b80;background:#030b14;font:500 .82rem/1.55 ui-monospace,Consolas,'Courier New',monospace;overflow:hidden;user-select:none}
+  .rt-wrap .lab-edbox{position:relative;flex:1;min-width:0}
+  .rt-wrap .lab-code{border-radius:0!important;padding:10px!important;position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;outline:0;background:transparent;color:#e6f1ff;font:500 .82rem/1.55 ui-monospace,Consolas,'Courier New',monospace;padding:10px;white-space:pre;overflow:auto;tab-size:4;z-index:1}
+  .rt-wrap .lab-hl{position:absolute;left:0;right:0;background:rgba(166,226,46,.22);border-left:3px solid #a6e22e;pointer-events:none}
+  .rt-wrap .lab-hl.err{background:rgba(239,68,68,.25);border-left-color:#ef4444}
+  .rt-wrap .lab-hl[hidden]{display:none}
+  .rt-wrap .lab-start select,.rt-wrap .lab-row select{background:#06121f;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:5px 8px}
+  .rt-wrap .lab-mini{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--muted)}
+  .rt-wrap .lab-mini input{width:70px;background:#06121f;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:5px 6px}
+  .rt-wrap .lab-3d{aspect-ratio:16/10}
+  .rt-wrap .lab-now{position:absolute;left:10px;bottom:10px;right:10px;z-index:2;background:rgba(6,18,31,.85);color:#e6f1ff;font:600 .85rem ui-monospace,Consolas,'Courier New',monospace;padding:6px 10px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .rt-wrap .lab-slider{flex:1;min-width:120px;accent-color:#a6e22e}
+  .rt-wrap .lab-time{font:600 .85rem ui-monospace,Consolas,'Courier New',monospace;min-width:120px;text-align:right}
+  .rt-wrap .lab-time.over{color:#f87171}
+  .rt-wrap .lab-dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+  .rt-wrap .lab-tile{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;display:grid}
+  .rt-wrap .lab-tile small{color:var(--muted);font-size:.75rem}
+  .rt-wrap .lab-tile b{font:600 .95rem ui-monospace,Consolas,'Courier New',monospace}
+  .rt-wrap .lab-cons{max-height:180px;overflow:auto;font:500 .82rem/1.5 ui-monospace,Consolas,'Courier New',monospace;display:grid;gap:2px;margin-top:6px}
+  .rt-wrap .lab-cons .err{color:#f87171}.lab-cons .note{color:#fbbf24}.lab-cons .ok{color:#a6e22e}.lab-cons .log{color:#e6f1ff}
   .rt-code{background:#06121f;color:#e6f1ff;font:500 .85rem 'JetBrains Mono',monospace;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);white-space:pre;overflow:auto;max-height:420px;margin:8px 0 0}
   .rt-readout{position:absolute;left:8px;top:8px;background:rgba(6,18,31,.85);color:#fff;font:600 .85rem 'JetBrains Mono',monospace;padding:4px 10px;border-radius:8px;pointer-events:none}
   .rt-fieldwrap details{margin-top:8px}
@@ -162,11 +190,13 @@
   <div class="rt-tabs rt-noprint" role="tablist">
     <button class="tab active" role="tab" data-tab="scorer">Scorer &amp; timer</button>
     <button class="tab" role="tab" data-tab="planner">Strategy planner</button>
+    <button class="tab" role="tab" data-tab="lab">Robot Lab (3D)</button>
     <button class="tab" role="tab" data-tab="rubrics">Judging rubrics</button>
     <button class="tab" role="tab" data-tab="tournament">Tournament scorer</button>
   </div>
   <div id="rt-scorer" class="rt-panel on"></div>
   <div id="rt-planner" class="rt-panel"></div>
+  <div id="rt-lab" class="rt-panel"></div>
   <div id="rt-rubrics" class="rt-panel"></div>
   <div id="rt-tournament" class="rt-panel"></div>
   <p class="rt-muted rt-small">Point values were checked against the 2026-27 BIOGLOW Robot Game Rulebook and the Challenge Updates of Oct 14, 2026. Rubrics follow the official 2026-27 Innovation Project and Robot Design rubrics. At an event the head referee and judges decide; check the latest
@@ -179,6 +209,6 @@
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
 <script src="script.js?v=6"></script>
-<script src="robot-tools.js?v=11"></script>
+<script src="robot-tools.js?v=12"></script>
 </body>
 </html>
