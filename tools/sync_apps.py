@@ -22,8 +22,13 @@ FILES = ["style.css", "fll.css", "script.js", "favicon.svg", "game.js", "fll-mis
          "chat-sw.js", "chat.webmanifest", "chat-icon-192.png", "chat-icon-512.png", "chat-badge-72.png"]
 
 NAV = ('<nav class="navbar">\n    <a href="/" target="_top" class="brand">Mechanical Masters #67741</a>\n'
-       '    <div class="nav-links" id="navLinks"><a href="/chat" target="_top">TEAM CHAT</a>'
-       '<a href="/" target="_top">TEAM SITE</a></div>\n  </nav>')
+       '    <div class="nav-links" id="navLinks"><a href="/team-hub.html" target="_top">← TEAM</a></div>\n  </nav>')
+# Added to fll.css on this site only (the portfolio has a menu button, these pages don't).
+TEAM_CSS = '''
+/* Team tools: the "← TEAM" link stays visible on phones too (there is no menu button) */
+.navbar #navLinks{position:static;display:flex;flex-direction:row;width:auto;padding:0;background:none;border:0;border-radius:0}
+.navbar #navLinks a{white-space:nowrap}
+'''
 FOOTER = ('<footer class="site-footer">\n    <p>Mechanical Masters &bull; FIRST LEGO League team #67741 '
           '&bull; Greensboro, NC</p>\n  </footer>')
 
@@ -57,6 +62,7 @@ def page(text):
     text = re.sub(r'<nav class="navbar">.*?</nav>', NAV, text, count=1, flags=re.S)
     text = re.sub(r'<footer class="site-footer">.*?</footer>', FOOTER, text, count=1, flags=re.S)
     text = re.sub(r'<link rel="canonical"[^>]*>\s*', "", text)
+    text = text.replace('href="fll.css"', 'href="fll.css?v=2"')
     return text.replace('href="/favicon.svg"', 'href="favicon.svg"')
 
 
@@ -71,6 +77,9 @@ def main():
     for name in FILES:
         shutil.copy2(SRC / name, APPS / name)
     shutil.copytree(SRC / "pybricks", APPS / "pybricks", ignore=shutil.ignore_patterns("README.md"))
+
+    css = (APPS / "fll.css").read_text(encoding="utf-8")
+    (APPS / "fll.css").write_text(css + TEAM_CSS, encoding="utf-8")
 
     coach = (APPS / "fll-coach.js").read_text(encoding="utf-8")
     (APPS / "fll-coach.js").write_text(
