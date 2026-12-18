@@ -6,8 +6,8 @@
    - Coach: everything, including making captains.
    - Captain / Vice Captain (posts with area "all" + "assign"): tasks in every
      area, and they hand out area posts such as "Innovation Lead".
-   - Area leads: create / edit / delete tasks in their area.
-   - Anyone on a task can change its status; anyone can add notes.
+   - Area posts are titles only. Students can view tasks and add notes, not change them.
+   - Parents change the status of their own family's tasks in Team Corner → Tasks.
    Data lives in /api/fll (pm, pm_task, pm_post).
 ========================================== */
 (function () {
@@ -126,8 +126,7 @@
   const rights = () => state.data.me.rights;
   const canEditArea = (area) => rights().areas.includes(area);
   const isOverdue = (t) => t.end < today() && t.status !== "done" && t.status !== "abandoned";
-  const canSetStatus = (t) => canEditArea(t.area) || (t.assignees || []).includes(state.data.me.username) ||
-    (t.assignees || []).includes("parent:" + state.data.me.username);
+  const canSetStatus = (t) => canEditArea(t.area);   // coach, Captain, Vice Captain
   const statusPill = (id) => { const s = statusOf(id); return h("span", { class: "pill st-" + s.id }, icon(s.icon), " ", s.label); };
   const areaTag = (a) => h("span", { class: "area-tag", style: "color:" + AREA_COLORS[a] + ";border-color:" + AREA_COLORS[a] }, AREA_SHORT[a] || a);
 
@@ -572,7 +571,7 @@
     const setPosts = (res) => { state.data.posts = res.posts; };
     const card = h("div", { class: "fll-card" },
       h("h3", {}, icon("fa-id-badge"), " Team posts"),
-      h("p", { class: "fll-muted" }, "A post gives a team member a title and lets them create and manage the tasks for an area (for example an Innovation Lead runs the Project tasks). Captain and Vice Captain can manage every area and hand out the other posts. Only the coach makes captains."));
+      h("p", { class: "fll-muted" }, "A post gives a team member a title (for example Innovation Lead). Only the coach, Captain and Vice Captain can add or change tasks; parents can update the status of their own tasks. Captain and Vice Captain can also hand out the other posts. Only the coach makes captains."));
     if (r.assign) {
       const who = h("select", {}, h("option", { value: "" }, "Choose a team member…"), d.kids.map((k) => h("option", { value: k.username }, k.name)));
       const title = h("input", { type: "text", maxlength: "40", list: "pmTitleIdeas", placeholder: "e.g. Innovation Lead", required: true });
@@ -596,13 +595,13 @@
             act("pm_post", { op: "add", username: who.value, title: title.value, area: area.value, assign: r.coach && assign.checked }, setPosts);
           }
         },
-          h("label", {}, "Team member", who), h("label", {}, "Title", title), h("label", {}, "Runs tasks for", area),
+          h("label", {}, "Team member", who), h("label", {}, "Title", title), h("label", {}, "Area", area),
           r.coach ? h("label", { class: "pm-inline" }, assign, " Can hand out posts") : null,
           h("button", { class: "btn primary fll-small-btn", type: "submit" }, icon("fa-plus"), " Give post")));
     }
     const canRemove = (p) => r.assign && (r.coach || (p.area !== "all" && !p.assign));
     const table = h("table", { class: "grid", style: "margin-top:14px" },
-      h("thead", {}, h("tr", {}, ["Team member", "Posts", "Manages tasks in", "Open tasks"].map((t) => h("th", { style: "text-align:left" }, t)))),
+      h("thead", {}, h("tr", {}, ["Team member", "Posts", "Area", "Open tasks"].map((t) => h("th", { style: "text-align:left" }, t)))),
       h("tbody", {}, d.kids.map((k) => {
         const ps = postsOf(k.username);
         const areas = ps.some((p) => p.area === "all") ? "Every area" : [...new Set(ps.map((p) => d.areas[p.area]).filter(Boolean))].join(", ");

@@ -411,13 +411,13 @@
     const mine = (state.pm.tasks || []).filter((t) => (t.assignees || []).includes(me) && t.status !== "abandoned");
     const open = mine.filter((t) => t.status !== "done");
     card.append(h("p", { class: "fll-muted" }, open.length
-      ? "The coach or team leads asked your family to help with " + open.length + " task" + (open.length === 1 ? "" : "s") + ". Update the status as you go; add a note if you need anything."
+      ? "The coach or captains asked your family to help with " + open.length + " task" + (open.length === 1 ? "" : "s") + ". Update the status as you go; add a note if you need anything."
       : "No open tasks for your family right now. Thank you for helping the team!"));
     if (state.pm.error) card.append(h("p", { class: "fll-msg" }, state.pm.error));
     const day = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
     for (const t of mine) {
       const late = t.status !== "done" && t.end < today();
-      const status = h("select", { disabled: isSelf(), onchange: (e) => act("pm_task", { op: "status", id: t.id, status: e.target.value },
+      const status = h("select", { disabled: isSelf(), onchange: (e) => act("pm_task", { op: "status", id: t.id, status: e.target.value, parent: state.parent },
         (r) => { state.pm.tasks = r.tasks; state.msg = "Saved."; }) },
         TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: t.status === v }, l)));
       const note = h("input", { type: "text", maxlength: "300", placeholder: "Add a note for the team (optional)" });
