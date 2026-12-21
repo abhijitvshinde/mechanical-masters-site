@@ -29,6 +29,40 @@ TEAM_CSS = '''
 .navbar #navLinks{position:static;display:flex;flex-direction:row;width:auto;padding:0;background:none;border:0;border-radius:0}
 .navbar #navLinks a{white-space:nowrap}
 '''
+# Team-site colour theme: the apps come from the portfolio (near-black, blue/purple, Inter).
+# On this site they take the home page's look (navy, lime/amber, Outfit). Only stylesheets and
+# page <style> blocks are recoloured, never scripts, so task-area and game colours stay distinct.
+THEME_SWAPS = [
+    ("#38bdf8", "#a6e22e"), ("#7dd3fc", "#c8ef7d"), ("#0ea5e9", "#8cc21f"), ("#60a5fa", "#a6e22e"),
+    ("#3b82f6", "#a6e22e"), ("#2563eb", "#6c9a1c"),
+    ("#8b5cf6", "#ffc94a"), ("#a78bfa", "#ffd77a"), ("#c4b5fd", "#ffe3a3"), ("#7c3aed", "#e0a92a"),
+    ("56,189,248", "166,226,46"), ("56, 189, 248", "166, 226, 46"),
+    ("139,92,246", "255,201,74"), ("139, 92, 246", "255, 201, 74"),
+    ("167,139,250", "255,215,122"), ("37,99,235", "108,154,28"),
+    ("#05070f", "#071a2c"), ("#0c1220", "#0e2c45"), ("#111827", "#123a55"), ("#0b1222", "#0e2c45"),
+    ("#070b16", "#0b2238"), ("rgba(2,6,23,", "rgba(7,26,44,"), ("rgba(12,18,32,", "rgba(14,44,69,"),
+    ("family=Inter:", "family=Outfit:"), ("font-family:Inter", "font-family:Outfit"), ("font-family: Inter", "font-family: Outfit"),
+]
+THEME_CSS = '''
+/* Team site look (same as the home page): navy with a faint grid, no blue/purple glows */
+body{background:#071a2c;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:40px 40px;font-family:Outfit,system-ui,sans-serif}
+.noise,.glow{display:none}
+'''
+
+
+def recolor(text):
+    for old, new in THEME_SWAPS:
+        text = re.sub(re.escape(old), new, text, flags=re.I)
+    return text
+
+
+def recolor_html(text):
+    # only inside <style> blocks and the font link, not inline scripts
+    text = re.sub(r"(<style[^>]*>)(.*?)(</style>)", lambda m: m.group(1) + recolor(m.group(2)) + m.group(3), text, flags=re.S)
+    return re.sub(r'(<link[^>]+fonts\.googleapis\.com[^>]+>)', lambda m: recolor(m.group(1)), text)
+
+
 FOOTER = ('<footer class="site-footer">\n    <p>Mechanical Masters &bull; FIRST LEGO League team #67741 '
           '&bull; Greensboro, NC</p>\n  </footer>')
 
@@ -62,7 +96,7 @@ def page(text):
     text = re.sub(r'<nav class="navbar">.*?</nav>', NAV, text, count=1, flags=re.S)
     text = re.sub(r'<footer class="site-footer">.*?</footer>', FOOTER, text, count=1, flags=re.S)
     text = re.sub(r'<link rel="canonical"[^>]*>\s*', "", text)
-    text = text.replace('href="fll.css"', 'href="fll.css?v=2"')
+    text = text.replace('href="fll.css"', 'href="fll.css?v=3"').replace('href="style.css"', 'href="style.css?v=theme1"')
     return text.replace('href="/favicon.svg"', 'href="favicon.svg"')
 
 
@@ -89,6 +123,15 @@ def main():
     chat = (APPS / "fll-chat.js").read_text(encoding="utf-8")
     assert 'register("chat-sw.js")' in chat, "chat service worker registration changed"
     (APPS / "fll-chat.js").write_text(chat.replace('register("chat-sw.js")', 'register("/sw.js")'), encoding="utf-8")
+
+    # Home-page colours for every app page (stylesheets + page <style> blocks only)
+    for path in APPS.rglob("*"):
+        if path.suffix == ".css":
+            path.write_text(recolor(path.read_text(encoding="utf-8")), encoding="utf-8")
+        elif path.suffix == ".html":
+            path.write_text(recolor_html(path.read_text(encoding="utf-8")), encoding="utf-8")
+    style = APPS / "style.css"
+    style.write_text(style.read_text(encoding="utf-8") + THEME_CSS, encoding="utf-8")
 
     print(f"Copied apps from {SRC}")
 

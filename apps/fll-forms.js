@@ -359,6 +359,22 @@
     } catch (err) { state.msg = err.message; render(); }
   }
 
+  // Coach / Captain / Vice Captain: remove one person's response (asks first).
+  function delBtn(f, r) {
+    if (!state.results.canDelete) return null;
+    return h("button", { class: "fll-tool-btn res-del", type: "button", title: "Delete " + r.name + "'s response",
+      onclick: async (e) => {
+        e.stopPropagation();
+        if (!confirm("Delete " + r.name + "'s response to \u201c" + f.title + "\u201d? This can't be undone.")) return;
+        const ok = await act("form_response_delete", { id: f.id, key: r.key });
+        if (ok) {
+          state.results.responses = state.results.responses.filter((x) => x.key !== r.key);
+          state.msg = "Deleted " + r.name + "'s response.";
+          render();
+        }
+      } }, icon("fa-trash-can"));
+  }
+
   const whoLabel = (r) => r.who === "self" ? (r.role === "kid" ? "Student" : r.role === "mentor" ? "Mentor" : r.role === "coach" ? "Coach" : "")
     : r.who === "mother" ? "Mother" : "Father";
   const cellText = (q, v) => v === undefined || v === null ? "" : Array.isArray(v) ? v.join(", ") : q.type === "date" ? day(v) : String(v);
@@ -381,9 +397,10 @@
     const head = cols.map((c) => h("th", { class: c.key === "name" ? "sticky" : "", onclick: () => { sh.dir = sh.sort === c.key ? -sh.dir : 1; sh.sort = c.key; render(); },
       title: "Sort by " + c.label }, c.label, sh.sort === c.key ? (sh.dir > 0 ? " ▲" : " ▼") : ""));
     const table = h("div", { class: "sheet-wrap", style: "font-size:" + sh.size + "px" }, h("table", { class: "sheet" },
-      h("thead", {}, h("tr", {}, h("th", { class: "rownum" }, "#"), head)),
+      h("thead", {}, h("tr", {}, h("th", { class: "rownum" }, "#"), head, state.results.canDelete ? h("th", {}, "") : null)),
       h("tbody", {}, list.map((r, i) => h("tr", {}, h("td", { class: "rownum" }, String(i + 1)),
-        cols.map((c) => h("td", { class: c.key === "name" ? "sticky name" : "" }, c.key === "at" ? when(r.at) : val(r, c))))))));
+        cols.map((c) => h("td", { class: c.key === "name" ? "sticky name" : "" }, c.key === "at" ? when(r.at) : val(r, c))),
+        state.results.canDelete ? h("td", {}, delBtn(f, r)) : null)))));
     return h("div", {},
       h("div", { class: "sheet-tools" }, search,
         h("span", { class: "fll-muted small" }, list.length + " of " + rows.length + " people"),
@@ -460,9 +477,11 @@
       card.append(block);
     }
     const table = h("div", { class: "form-table-wrap" }, h("table", { class: "form-table" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Name"), h("th", {}, "When"), f.questions.map((q) => h("th", {}, q.label)))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Name"), h("th", {}, "When"), f.questions.map((q) => h("th", {}, q.label)),
+        state.results.canDelete ? h("th", {}, "") : null)),
       h("tbody", {}, rows.map((r) => h("tr", {}, h("td", {}, r.name), h("td", {}, when(r.at)),
-        f.questions.map((q) => { const v = r.answers[q.id]; return h("td", {}, Array.isArray(v) ? v.join(", ") : q.type === "date" ? day(v) : (v || "")); }))))));
+        f.questions.map((q) => { const v = r.answers[q.id]; return h("td", {}, Array.isArray(v) ? v.join(", ") : q.type === "date" ? day(v) : (v || "")); }),
+        state.results.canDelete ? h("td", {}, delBtn(f, r)) : null)))));
     card.append(h("h4", { class: "form-sub" }, "Every response"), rows.length ? table : h("p", { class: "fll-muted" }, "No responses yet."));
     return card;
   }

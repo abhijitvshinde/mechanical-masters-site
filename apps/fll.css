@@ -6,7 +6,7 @@
 :root{
   --fll-green:#a3e635;
   --fll-green-2:#22c55e;
-  --fll-card:rgba(12,18,32,0.86);
+  --fll-card:rgba(14,44,69,0.86);
 }
 
 /* ---------- Game tabs ---------- */
@@ -52,8 +52,8 @@
 
 .games-tab[aria-selected="true"]{
   color:var(--text);
-  background:linear-gradient(135deg, rgba(56,189,248,0.18), rgba(139,92,246,0.18));
-  border-color:rgba(56,189,248,0.4);
+  background:linear-gradient(135deg, rgba(166,226,46,0.18), rgba(255,201,74,0.18));
+  border-color:rgba(166,226,46,0.4);
 }
 
 .games-tab[data-tab="fll"][aria-selected="true"]{
@@ -121,8 +121,8 @@
   margin:12px 0;
   padding:12px 14px;
   border-radius:14px;
-  background:rgba(56,189,248,0.08);
-  border:1px solid rgba(56,189,248,0.25);
+  background:rgba(166,226,46,0.08);
+  border:1px solid rgba(166,226,46,0.25);
   color:#dbeafe;
   font-size:14px;
   line-height:1.55;
@@ -179,7 +179,7 @@ button.fll-btn-good{ border:0; }
   padding:13px 15px;
   border-radius:14px;
   border:1px solid rgba(255,255,255,0.14);
-  background:rgba(2,6,23,0.6);
+  background:rgba(7,26,44,0.6);
   color:var(--text);
   font:inherit;
   font-size:15px;
@@ -392,7 +392,7 @@ button.fll-btn-good{ border:0; }
   border-radius:22px;
   background:
     radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 22%, transparent), transparent 55%),
-    rgba(12,18,32,0.9);
+    rgba(14,44,69,0.9);
   border:1px solid rgba(255,255,255,0.1);
   color:var(--text);
   font:inherit;
@@ -451,8 +451,8 @@ button.fll-btn-good{ border:0; }
 }
 
 .fll-status.st-new{ background:rgba(255,255,255,0.06); color:var(--muted); }
-.fll-status.st-explore{ background:rgba(56,189,248,0.16); color:#7dd3fc; }
-.fll-status.st-design{ background:rgba(167,139,250,0.18); color:#c4b5fd; }
+.fll-status.st-explore{ background:rgba(166,226,46,0.16); color:#c8ef7d; }
+.fll-status.st-design{ background:rgba(255,215,122,0.18); color:#ffe3a3; }
 .fll-status.st-test{ background:rgba(245,158,11,0.18); color:#fcd34d; }
 .fll-status.st-ready{ background:rgba(163,230,53,0.2); color:#d9f99d; }
 
@@ -678,7 +678,7 @@ button.fll-btn-good{ border:0; }
   margin-bottom:2px;
 }
 
-.fll-pick:hover{ border-color:rgba(56,189,248,0.5); }
+.fll-pick:hover{ border-color:rgba(166,226,46,0.5); }
 
 .fll-pick.on{
   border-color:var(--fll-green);
@@ -702,7 +702,7 @@ button.fll-btn-good{ border:0; }
 
 .fb-good{ background:rgba(34,197,94,0.1); border-color:rgba(34,197,94,0.4); color:#bbf7d0; }
 .fb-warn{ background:rgba(245,158,11,0.1); border-color:rgba(245,158,11,0.4); color:#fde68a; }
-.fb-info{ background:rgba(56,189,248,0.1); border-color:rgba(56,189,248,0.35); color:#bae6fd; }
+.fb-info{ background:rgba(166,226,46,0.1); border-color:rgba(166,226,46,0.35); color:#bae6fd; }
 
 /* Tool cards */
 
@@ -728,7 +728,7 @@ button.fll-btn-good{ border:0; }
   transition:0.2s;
 }
 
-.fll-tool:hover{ border-color:rgba(56,189,248,0.5); }
+.fll-tool:hover{ border-color:rgba(166,226,46,0.5); }
 
 .fll-tool.on{
   border-color:var(--fll-green);
@@ -742,7 +742,7 @@ button.fll-btn-good{ border:0; }
   align-items:center;
   justify-content:center;
   border-radius:13px;
-  background:rgba(56,189,248,0.12);
+  background:rgba(166,226,46,0.12);
   color:var(--blue);
   font-size:18px;
 }
@@ -783,11 +783,11 @@ button.fll-btn-good{ border:0; }
 .fll-think{
   padding:16px 18px;
   border-radius:16px;
-  background:rgba(167,139,250,0.08);
-  border:1px solid rgba(167,139,250,0.3);
+  background:rgba(255,215,122,0.08);
+  border:1px solid rgba(255,215,122,0.3);
 }
 
-.fll-think h4{ margin-bottom:6px; color:#c4b5fd; }
+.fll-think h4{ margin-bottom:6px; color:#ffe3a3; }
 
 .fll-sketch{
   padding:14px;

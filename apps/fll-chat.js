@@ -19,7 +19,7 @@
     me: null, channels: [], cur: null, view: "channel", msgs: [], pinned: [], canPin: false,
     showPins: false, thread: null, members: [], memberMap: {}, mentions: 0, mentionList: [],
     search: { q: "", results: null }, revs: {}, seen: {}, menSeen: 0, editing: null,
-    pendingImg: { main: null, thread: null }, msg: "", muted: [], adminOpen: false
+    pendingImg: { main: null, thread: null }, pendingFile: { main: null, thread: null }, msg: "", muted: [], adminOpen: false
   };
   const imgCache = {};
   let pollTimer = null, syncing = false;
@@ -130,6 +130,72 @@
       if (last < line.length) out.push(line.slice(last));
     });
     return out;
+  }
+
+  /* ---------- file attachments ---------- */
+
+  const FILE_MAX = 4 * 1024 * 1024;
+  const FILE_BLOCKED = ["exe", "bat", "cmd", "com", "msi", "scr", "ps1", "vbs", "js", "jar", "sh", "apk", "dmg", "app",
+    "html", "htm", "svg", "hta", "lnk", "reg", "dll"];
+  const extOf = (name) => (String(name).match(/\.([A-Za-z0-9]+)$/) || [, ""])[1].toLowerCase();
+  function fileSize(n) {
+    return n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  }
+  function fileIcon(name) {
+    const e = extOf(name);
+    return e === "pdf" ? "fa-file-pdf" : ["doc", "docx", "odt", "rtf", "txt", "md"].includes(e) ? "fa-file-word"
+      : ["xls", "xlsx", "csv", "ods"].includes(e) ? "fa-file-excel" : ["ppt", "pptx", "odp", "key"].includes(e) ? "fa-file-powerpoint"
+      : ["zip", "rar", "7z", "gz", "tar"].includes(e) ? "fa-file-zipper" : ["mp4", "mov", "webm", "avi"].includes(e) ? "fa-file-video"
+      : ["mp3", "wav", "m4a", "ogg"].includes(e) ? "fa-file-audio" : ["py", "llsp3", "llsp", "c", "cpp", "java", "json"].includes(e) ? "fa-file-code"
+      : ["jpg", "jpeg", "png", "gif", "webp", "heic"].includes(e) ? "fa-file-image" : "fa-file";
+  }
+  function checkFile(f) {
+    if (FILE_BLOCKED.includes(extOf(f.name))) return "For safety, ." + extOf(f.name) + " files can't be shared. Try a PDF, document, picture or ZIP.";
+    if (f.size > FILE_MAX) return "That file is too big (" + fileSize(f.size) + "). The limit is 4 MB.";
+    if (!f.size) return "That file is empty.";
+    return "";
+  }
+  function toBase64(bytes) {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  // Upload in pieces (each request stays small). Returns the file id, or null if it failed.
+  async function uploadFile(f, onProgress) {
+    const start = await act("chat_file_start", { name: f.name, size: f.size, type: f.type });
+    if (!start) return null;
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    for (let i = 0; i < start.chunks; i++) {
+      const part = bytes.subarray(i * start.chunkSize, (i + 1) * start.chunkSize);
+      if (!await act("chat_file_chunk", { fid: start.fid, i, data: toBase64(part) })) return null;
+      onProgress((i + 1) / start.chunks);
+    }
+    return start.fid;
+  }
+  async function downloadFile(m, btn) {
+    const f = m.file, parts = [];
+    btn.disabled = true;
+    try {
+      for (let i = 0; i < f.chunks; i++) {
+        btn.lastChild.textContent = " " + Math.round(i / f.chunks * 100) + "%";
+        const r = await api("chat_file", { query: { id: m.id, i } });
+        const raw = atob(r.data), arr = new Uint8Array(raw.length);
+        for (let k = 0; k < raw.length; k++) arr[k] = raw.charCodeAt(k);
+        parts.push(arr);
+      }
+      const url = URL.createObjectURL(new Blob(parts, { type: f.type || "application/octet-stream" }));
+      const a = h("a", { href: url, download: f.name });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err) { flash(err.message); }
+    btn.disabled = false;
+    btn.lastChild.textContent = " Download";
+  }
+  function fileEl(m) {
+    const f = m.file;
+    const btn = h("button", { class: "fll-tool-btn", type: "button", onclick: () => downloadFile(m, btn) }, icon("fa-download"), " Download");
+    return h("div", { class: "chat-file" }, h("i", { class: "fa-solid " + fileIcon(f.name) + " chat-file-ic", "aria-hidden": "true" }),
+      h("div", { class: "chat-file-info" }, h("strong", {}, f.name), h("small", {}, fileSize(f.size))), btn);
   }
 
   // Shrink a photo in the browser so it fits the server limit.
@@ -470,6 +536,7 @@
     } else {
       if (m.text) body.append(h("div", { class: "chat-text" }, fmt(m.text), m.edited ? h("span", { class: "chat-edited" }, " (edited)") : null));
       if (m.img) body.append(photoEl(m));
+      if (m.file) body.append(fileEl(m));
       if (m.poll) body.append(pollEl(m));
       const reacts = Object.entries(m.reactions || {}).filter(([, who]) => who.length);
       if (reacts.length) {
@@ -644,16 +711,35 @@
     const preview = h("div", { class: "chat-img-preview" });
     const pollBox = h("div", { class: "chat-poll-form", hidden: true });
     const fileIn = h("input", { type: "file", accept: "image/*", hidden: true });
+    const docIn = h("input", { type: "file", hidden: true });
     let menu = [], sel = 0;
 
     const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(180, ta.scrollHeight) + "px"; };
     setTimeout(grow, 0);
 
     function showPreview() {
-      const data = state.pendingImg[where];
-      preview.replaceChildren(data ? h("div", { class: "chat-img-chip" }, h("img", { src: data, alt: "Photo to send" }),
-        h("button", { class: "chat-icon-btn", type: "button", title: "Remove photo", onclick: () => { state.pendingImg[where] = null; showPreview(); } }, icon("fa-xmark"))) : "");
+      const data = state.pendingImg[where], doc = state.pendingFile[where];
+      preview.replaceChildren(
+        data ? h("div", { class: "chat-img-chip" }, h("img", { src: data, alt: "Photo to send" }),
+          h("button", { class: "chat-icon-btn", type: "button", title: "Remove photo", onclick: () => { state.pendingImg[where] = null; showPreview(); } }, icon("fa-xmark"))) : "",
+        doc ? h("div", { class: "chat-file chip" }, h("i", { class: "fa-solid " + fileIcon(doc.name) + " chat-file-ic", "aria-hidden": "true" }),
+          h("div", { class: "chat-file-info" }, h("strong", {}, doc.name), h("small", {}, fileSize(doc.size))),
+          h("button", { class: "chat-icon-btn", type: "button", title: "Remove file", onclick: () => { state.pendingFile[where] = null; showPreview(); } }, icon("fa-xmark"))) : "");
     }
+    docIn.addEventListener("change", async () => {
+      const f = docIn.files[0];
+      docIn.value = "";
+      if (!f) return;
+      if (/^image\/(jpeg|png|webp|gif)$/.test(f.type)) {   // pictures still go in as photos (shown in the chat)
+        flash("Getting the photo ready\u2026");
+        try { state.pendingImg[where] = await shrinkImage(f); flash(""); showPreview(); } catch (err) { flash(err.message); }
+        return;
+      }
+      const problem = checkFile(f);
+      if (problem) { flash(problem); return; }
+      state.pendingFile[where] = f;
+      showPreview();
+    });
     showPreview();
 
     fileIn.addEventListener("change", async () => {
@@ -699,10 +785,18 @@
 
     async function send() {
       const text = ta.value.trim();
-      const img = state.pendingImg[where];
-      if (!text && !img) return;
+      const img = state.pendingImg[where], doc = state.pendingFile[where];
+      if (!text && !img && !doc) return;
       const body = { ch: c.id, text };
       if (img) body.img = img;
+      if (doc) {
+        ta.disabled = true;
+        const fid = await uploadFile(doc, (p) => flash("Uploading " + doc.name + "\u2026 " + Math.round(p * 100) + "%"));
+        ta.disabled = false;
+        if (!fid) { ta.focus(); return; }
+        flash("");
+        body.file = { fid };
+      }
       if (where === "thread") body.parent = state.thread.root.id;
       ta.disabled = true;
       const r = await act("chat_post", body);
@@ -712,7 +806,7 @@
         flash(r.emailed.error ? "Posted. Email to parents didn't go out: " + r.emailed.error
           : "Posted and emailed " + r.emailed.sent + " parents.");
       }
-      ta.value = ""; drafts[where][draftKey] = ""; state.pendingImg[where] = null;
+      ta.value = ""; drafts[where][draftKey] = ""; state.pendingImg[where] = null; state.pendingFile[where] = null;
       showPreview(); grow();
       if (where === "thread") await loadThread(state.thread.root.id);
       await loadChannel(where === "main");
@@ -805,6 +899,7 @@
       pollBox, preview, pop,
       h("div", { class: "chat-compose-row" },
         h("button", { class: "chat-icon-btn", type: "button", title: "Add a photo", onclick: () => fileIn.click() }, icon("fa-image")),
+        h("button", { class: "chat-icon-btn", type: "button", title: "Attach a file (PDF, document, slides, ZIP\u2026 up to 4 MB)", onclick: () => docIn.click() }, icon("fa-paperclip")),
         where === "main" ? h("button", { class: "chat-icon-btn", type: "button", title: "Make a poll", onclick: openPollForm }, icon("fa-square-poll-horizontal")) : null,
         h("button", { class: "chat-icon-btn", type: "button", title: "Emoji", onclick: (ev) => emojiPicker(ev.currentTarget, (e) => {
           const p = ta.selectionStart;
@@ -813,7 +908,7 @@
         }) }, icon("fa-face-smile")),
         ta,
         h("button", { class: "chat-send", type: "button", title: "Send (Enter)", onclick: send }, icon("fa-paper-plane")),
-        fileIn),
+        fileIn, docIn),
       h("div", { class: "chat-hint" }, "Enter to send · Shift+Enter for a new line · @ to mention · *bold* _italic_ `code`"));
   }
 
