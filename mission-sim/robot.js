@@ -1,12 +1,13 @@
-// The robot: two driven wheels, one ball caster at the front, and one motorised attachment.
+// The team's robot (from the Dec 2026 photo): driven wheels near the front, plain wheels without
+// tyres at the back, and two attachment motors side by side over the axle with gears facing up.
 // Robot frame: -z is forward, x is right, origin on the mat under the middle of the wheel axle.
 import * as THREE from 'three';
-import { LU, DEG, G } from './core.js';
+import { LU, DEG, G } from './core.js?v=2';
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export const DEFAULTS = {
-  w: 180, l: 200, mass: 900, wheel: 60, axle: 121, grip: 0.8, speed: 250,
-  shape: 'hookdown', motion: 'updown', len: 13, width: 9, height: 100, offset: 0, motor: 'medium', gear: 1, armSpeed: 180, armStart: 40
+  w: 190, l: 181, axleFront: 43, mass: 900, wheel: 60, axle: 121, grip: 0.8, speed: 250,
+  shape: 'hookdown', motion: 'updown', len: 13, width: 9, height: 100, offset: 24, port: 'right', motor: 'medium', gear: 1, armSpeed: 180, armStart: 40
 };
 export const MOTORS = { medium: 18, large: 25 };       // stall torque in N·cm (LEGO's published figures)
 
@@ -26,24 +27,33 @@ function attachmentParts(o) {
 export class Robot {
   constructor(W, opt, start) {                       // start: {x, y (mm on the mat), heading (deg, clockwise from up)}
     this.W = W; this.o = opt;
-    const o = opt, w = o.w / 10, l = o.l / 10, r = o.wheel / 20, back = l * 0.3, front = l - back, ax = o.axle / 20;
+    const o = opt, w = o.w / 10, l = o.l / 10, r = o.wheel / 20, front = o.axleFront / 10, back = l - front, rear = back - 5.3, ax = o.axle / 20;
     const frame = { pos: new THREE.Vector3(start.x / 10, 0.02, -start.y / 10), yaw: -start.heading * DEG };
-    const inner = Math.max(4, Math.min(w, o.axle / 10 - 2.6)), low = 1.3, hy = o.height / 10;
+    const low = 1.3, top = 6.4, mid = (low + top) / 2, hy = o.height / 10, zc = (back - front) / 2, teal = '#2bb5cf', mag = '#b5177e', solidH = top - low;
+    const wall = (sd, c) => ({ s: 'box', at: [sd * (w / 2 - 0.4), mid, zc], size: [0.8, solidH, l], c, heavy: 0.35 });
     const parts = [
-      { s: 'box', at: [0, low + 2.2, (back - front) / 2], size: [inner, 4.4, l], c: '#e9edf2' },
-      { s: 'box', at: [0, low + 5.4, -1.5], size: [5.6, 2.2, 8.8], c: '#f7f9fb' }, { s: 'box', at: [0, low + 6.55, -1.5], size: [4, 0.12, 4], c: '#ffd23f', solid: false },
-      { s: 'box', at: [0, low + 1.4, -front + 0.4], size: [w, 1.6, 0.86], c: '#1b6fd0' }, { s: 'box', at: [0, low + 1.4, back - 0.4], size: [w, 1.6, 0.86], c: '#1b6fd0' },
+      wall(-1, '#1f8f45'), wall(1, teal),
+      { s: 'box', at: [0, top - 0.4, -front + 0.4], size: [w, 0.86, 0.82], c: mag, heavy: 0.5 }, { s: 'box', at: [0, low + 1.2, -front + 0.4], size: [w, 1.6, 0.82], c: teal, heavy: 0.5 },
+      { s: 'box', at: [0, mid, back - 0.4], size: [w * 0.42, 1.6, 0.8], c: '#1f8f45', heavy: 0.5 },
+      { s: 'box', at: [0, low + 1.6, zc], size: [Math.max(3, o.axle / 10 - 3.4), 2.4, l - 1.8], c: '#5b6066', heavy: 0.9 },        // drive motors and frame
+      { s: 'box', at: [0, top - 0.2, back - 5.2], size: [8.8, 3.0, 5.6], c: '#f7f9fb', heavy: 1.5 }, { s: 'box', at: [0, top - 1.9, back - 5.2], size: [8.8, 0.5, 5.6], c: '#ffd23f', solid: false },
+      // two attachment motors, shafts pointing up
+      ...[-1, 1].flatMap((sd) => { const on = (o.port === 'left') === (sd < 0), x = sd * 2.4; return [
+        { s: 'box', at: [x, top - 0.9, 1.0], size: [3.7, 2.6, 6.2], c: '#f4f6f8', heavy: 1.6 }, { s: 'cyl', r: 1.6, h: 0.3, at: [x, top + 0.5, 0], c: teal, solid: false },
+        { s: 'cyl', r: 0.72, h: 0.8, at: [x, top + 0.95, 0], c: '#17191b', solid: false }, { s: 'cyl', r: 0.24, h: 1.3, at: [x, top + 1.2, 0], c: on ? '#ff7a00' : '#ffd23f', solid: false }]; }),
       ...[-1, 1].flatMap((s) => [
-        { s: 'cyl', axis: 'x', r, h: 1.4, at: [s * ax, r, 0], c: '#20252b', solid: false }, { s: 'cyl', axis: 'x', r: r * 0.6, h: 1.46, at: [s * ax, r, 0], c: '#38b6d8', solid: false },
-        { s: 'ball', r, at: [s * ax, r, 0], hidden: true, friction: 0, heavy: 0.05 }]),
-      { s: 'ball', r: 0.9, at: [0, 0.9, -front + 1.6], c: '#c3c9cf', friction: 0, heavy: 0.2 },
-      { s: 'box', at: [o.offset / 10, hy / 2 + 1, -front + 1.6], size: [1.6, Math.max(1, hy - 1), 1.6], c: '#5b6066' }
+        { s: 'cyl', axis: 'x', r, h: 2.6, at: [s * ax, r, 0], c: '#20252b', solid: false }, { s: 'cyl', axis: 'x', r: r * 0.6, h: 2.66, at: [s * ax, r, 0], c: '#aab1b8', solid: false },
+        { s: 'ball', r, at: [s * ax, r, 0], hidden: true, friction: 0, heavy: 0.2 },
+        { s: 'cyl', axis: 'x', r: 2.2, h: 1.4, at: [s * ax, 2.2, rear], c: '#9aa1a8', solid: false }, { s: 'ball', r: 2.2, at: [s * ax, 2.2, rear], hidden: true, friction: 0, heavy: 0.2 }]),
+      { s: 'box', at: [o.offset / 10, Math.max(hy / 2 + 1, low + 1), -front + 1.4], size: [1.4, Math.max(1, hy - 1), 1.4], c: '#5b6066', heavy: 0.2 }
     ];
     const ap = attachmentParts(o), hp = [o.offset / 10, hy, -front + 1.2];
     this.fixed = o.motion === 'fixed';
     if (this.fixed) ap.forEach((p) => parts.push({ ...p, at: p.at.map((v, i) => v + hp[i]), heavy: 0.3 }));
     this.body = W.body({ name: 'robot', tag: 'robot', frame, group: 'robot', mass: o.mass, friction: 0.25, damping: 0.4, parts });
-    this.front = front; this.ax = ax; this.t = [0, 0]; this.z = [[0, 0], [0, 0]]; this.was = []; this.cmd = [0, 0]; this.enc = [0, 0]; this.stall = false; this.tq = 0; this.integral = 0;
+    this.front = front; this.rear = rear; this.ax = ax; this.t = [0, 0]; this.z = [[0, 0], [0, 0]]; this.was = []; this.cmd = [0, 0]; this.enc = [0, 0]; this.stall = false; this.tq = 0; this.integral = 0;
+    // how much of the weight sits on the driven wheels decides how hard the robot can push
+    this.share = Math.max(0.2, Math.min(1, (rear - this.body.rb.localCom().z) / rear));
     if (!this.fixed) {
       this.axis = o.motion === 'sweep' ? 'y' : 'x';
       this.armMass = 8 + ap.reduce((a, p) => a + (p.n || o.width * 2) * 1.1, 0);
@@ -70,7 +80,7 @@ export class Robot {
     const b = this.body.rb, q = this.q(), o = this.o, m = o.mass + (this.armMass || 0);
     const p = new THREE.Vector3().copy(b.translation()), w = new THREE.Vector3().copy(b.angvel());
     const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), s = new THREE.Vector3(-f.z, 0, f.x);
-    const maxGrip = o.grip * m * G * 0.38 * dt, maxMotor = 5.5e5 * (30 / (o.wheel / 2)) * dt, acc = 90 * dt;
+    const maxGrip = o.grip * m * G * this.share / 2 * dt, maxMotor = 5.5e5 * (30 / (o.wheel / 2)) * dt, acc = 90 * dt;
     [-1, 1].forEach((sd, i) => {
       this.t[i] += clamp(this.cmd[i] - this.t[i], acc); this.enc[i] += this.t[i] * dt;
       const c = new THREE.Vector3(sd * this.ax, 0, 0).applyQuaternion(q); if (p.y + c.y > 0.35) { this.z[i] = [0, 0]; this.was[i] = null; return; }   // wheel is off the mat

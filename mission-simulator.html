@@ -119,7 +119,7 @@
           <label>Length <output></output><input type="range" data-opt="len" data-unit=" holes" min="3" max="25" step="1"></label><label>Width <output></output><input type="range" data-opt="width" data-unit=" holes" min="1" max="19" step="2"></label>
           <label>Pivot height <output></output><input type="range" data-opt="height" data-unit=" mm" min="20" max="220" step="5"></label><label>Left / right <output></output><input type="range" data-opt="offset" data-unit=" mm" min="-90" max="90" step="5"></label>
           <label>Start angle <output></output><input type="range" data-opt="armStart" data-unit="°" min="-60" max="150" step="5"></label><label>Speed <output></output><input type="range" data-opt="armSpeed" data-unit="°/s" min="30" max="600" step="30"></label>
-          <label>Motor<select data-opt="motor"><option value="medium">Medium</option><option value="large">Large</option></select></label><label>Gears<select data-opt="gear" data-num><option value="1">Direct</option><option value="3">3× stronger, slower</option></select></label>
+          <label class="wide">Driven by<select data-opt="port"><option value="left">Left motor</option><option value="right">Right motor</option></select></label><label>Motor type<select data-opt="motor"><option value="medium">Medium</option><option value="large">Large</option></select></label><label>Gears<select data-opt="gear" data-num><option value="1">Direct</option><option value="3">3× stronger, slower</option></select></label>
         </div>
       </div>
       <div class="panel">
@@ -130,7 +130,7 @@
         <p class="small" style="margin:4px 0 0">drive 300 (mm) · turn 90 (right) · arm 60 (degrees) · wait 1 (seconds) · speed 200. Pybricks lines like robot.straight(300) work too.</p>
       </div>
       <div class="panel"><details><summary>Robot size and start place</summary>
-        <div class="fields"><label>Width (mm)<input type="number" data-opt="w" min="100" max="300"></label><label>Length (mm)<input type="number" data-opt="l" min="100" max="320"></label><label>Weight (g)<input type="number" data-opt="mass" min="300" max="2000"></label><label>Speed (mm/s)<input type="number" data-opt="speed" min="50" max="500"></label><label>Wheel (mm)<input type="number" data-opt="wheel" min="40" max="90"></label><label>Wheel to wheel (mm)<input type="number" data-opt="axle" min="70" max="220"></label>
+        <div class="fields"><label>Width (mm)<input type="number" data-opt="w" min="100" max="300"></label><label>Length (mm)<input type="number" data-opt="l" min="100" max="320"></label><label>Front to drive axle (mm)<input type="number" data-opt="axleFront" min="20" max="160"></label><label>Weight (g)<input type="number" data-opt="mass" min="300" max="2000"></label><label>Speed (mm/s)<input type="number" data-opt="speed" min="50" max="500"></label><label>Wheel (mm)<input type="number" data-opt="wheel" min="40" max="90"></label><label>Wheel to wheel (mm)<input type="number" data-opt="axle" min="70" max="220"></label>
         <label>Start x (mm)<input type="number" id="st-x"></label><label>Start y (mm)<input type="number" id="st-y"></label><label>Heading (°)<input type="number" id="st-heading"></label></div>
         <div class="row" style="margin-top:10px"><button class="sbtn" id="startHere">Start from here</button><button class="sbtn" id="defaultsBtn">Default robot</button></div>
       </details></div>
@@ -151,6 +151,6 @@
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
 <script src="script.js?v=6"></script>
-<script type="module" src="mission-sim/main.js?v=1"></script>
+<script type="module" src="mission-sim/main.js?v=2"></script>
 </body>
 </html>

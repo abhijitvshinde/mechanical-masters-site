@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { World, DEG } from './core.js?v=1';
-import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=1';
-import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=1';
+import { World, DEG } from './core.js?v=2';
+import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=2';
+import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=2';
 
-const $ = (id) => document.getElementById(id), KEY = 'mm-sim-v1', DT = 1 / 240;
+const $ = (id) => document.getElementById(id), KEY = 'mm-sim-v2', DT = 1 / 240;
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage off */ }
 const opt = Object.assign({}, DEFAULTS, saved.robot);
-let start = Object.assign({ x: 250, y: 130, heading: 0 }, saved.start), program = saved.program;
+let start = Object.assign({ x: 250, y: 150, heading: 0 }, saved.start), program = saved.program;
 if (program === undefined) program = '# Try it: press Run\ndrive 200\narm 60\nwait 0.5\narm 20\nturn 90\ndrive 150';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ robot: opt, start, program })); } catch (e) { /* storage off */ } };
 
@@ -143,16 +143,16 @@ document.querySelectorAll('[data-opt]').forEach((el) => {
   const k = el.dataset.opt, num = el.tagName === 'INPUT', out = el.parentElement.querySelector('output');
   const show = () => { if (out) out.textContent = el.value + (el.dataset.unit || ''); }; el.value = opt[k]; show();
   el.addEventListener('input', show);
-  el.addEventListener('change', () => { let v = num ? Number(el.value) : el.value; if (el.hasAttribute('data-num')) v = Number(v); if (num) { v = Math.max(Number(el.min), Math.min(Number(el.max), v || Number(el.min))); el.value = v; } opt[k] = v; save(); build(); say('Robot rebuilt. Field reset.'); });
+  el.addEventListener('change', () => { let v = num ? Number(el.value) : el.value; if (el.hasAttribute('data-num')) v = Number(v); if (num) { v = Math.max(Number(el.min), Math.min(Number(el.max), v || Number(el.min))); el.value = v; } opt[k] = v; if (k === 'port') { opt.offset = v === 'left' ? -24 : 24; showOpt(); } save(); build(); say('Robot rebuilt. Field reset.'); });
 });
 $('defaultsBtn').onclick = () => { Object.assign(opt, DEFAULTS); save(); showOpt(); build(); };
 
 /* ---------- examples that work: a starting point to improve on ---------- */
 const EXAMPLES = {
-  M03: { shape: 'hookdown', width: 1, len: 13, height: 130, armStart: 10, start: [128, 300, 0], prog: '# Hook a red lever, pull it back, let go\ndrive 140\narm -25\ndrive -110\narm 30\nwait 1' },
-  M04: { shape: 'beam', width: 1, len: 13, height: 65, armStart: 0, start: [417, 716, -45], prog: '# Reach through the loop, lift, back away\ndrive 200\narm 45\ndrive -250\nwait 1' },
-  M05: { shape: 'hookdown', width: 4, len: 20, height: 65, armStart: -35, start: [355, 692, 0], prog: '# Lift the first red ball and push it over (10 points)\n# Can you reach the 20 point position?\ndrive 72\narm 16\ndrive 77\narm -30\ndrive -200' },
-  M11: { shape: 'hookdown', width: 1, len: 13, height: 100, armStart: 20, start: [1725, 365, -45], prog: '# Hook the end of the red bar and pull the cover down\ndrive 150\narm -20\ndrive -200' }
+  M03: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 130, armStart: 10, start: [128, 397, 0], prog: '# Hook a red lever, pull it back, let go\ndrive 140\narm -25\ndrive -110\narm 30\nwait 1' },
+  M04: { offset: 0, shape: 'beam', width: 1, len: 13, height: 65, armStart: 0, start: [348, 785, -45], prog: '# Reach through the loop, lift, back away\ndrive 200\narm 45\ndrive -250\nwait 1' },
+  M05: { offset: 0, shape: 'hookdown', width: 4, len: 20, height: 65, armStart: -35, start: [354, 792, 0], prog: '# Lift the first red ball and push it over (10 points)\n# Can you reach the 20 point position?\ndrive 90\narm 13\ndrive 90\narm -25\ndrive -200' },
+  M11: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 100, armStart: 20, start: [1656, 434, -45], prog: '# Hook the end of the red bar and pull the cover down\ndrive 150\narm -20\ndrive -200' }
 };
 const showOpt = () => document.querySelectorAll('[data-opt]').forEach((el) => { el.value = opt[el.dataset.opt]; el.dispatchEvent(new Event('input')); });
 $('example').onchange = () => {
