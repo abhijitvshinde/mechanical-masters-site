@@ -2,7 +2,7 @@
 // tyres at the back, and two attachment motors side by side over the axle with gears facing up.
 // Robot frame: -z is forward, x is right, origin on the mat under the middle of the wheel axle.
 import * as THREE from 'three';
-import { LU, DEG, G } from './core.js?v=3';
+import { LU, DEG, G } from './core.js?v=4';
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export const DEFAULTS = {
@@ -33,8 +33,8 @@ export class Robot {
     const wall = (sd, c) => ({ s: 'box', at: [sd * (w / 2 - 0.4), mid, zc], size: [0.8, solidH, l], c, heavy: 0.35 });
     const parts = [
       wall(-1, '#1f8f45'), wall(1, teal),
-      { s: 'box', at: [0, top - 0.4, -front + 0.4], size: [w, 0.86, 0.82], c: mag, heavy: 0.5 }, { s: 'box', at: [0, low + 1.2, -front + 0.4], size: [w, 1.6, 0.82], c: teal, heavy: 0.5 },
-      { s: 'box', at: [0, mid, back - 0.4], size: [w * 0.42, 1.6, 0.8], c: '#1f8f45', heavy: 0.5 },
+      { s: 'box', at: [0, top - 0.4, -front + 0.4], size: [w, 0.86, 0.82], c: mag, heavy: 0.5 }, { s: 'box', at: [0, mid - 0.42, -front + 0.4], size: [w, solidH - 0.84, 0.8], c: teal, heavy: 0.35 },
+      { s: 'box', at: [0, mid, back - 0.4], size: [w, solidH, 0.82], c: '#1f8f45', heavy: 0.35 },
       { s: 'box', at: [0, low + 1.6, zc], size: [Math.max(3, o.axle / 10 - 3.4), 2.4, l - 1.8], c: '#5b6066', heavy: 0.9 },        // drive motors and frame
       { s: 'box', at: [0, top - 0.2, back - 5.2], size: [8.8, 3.0, 5.6], c: '#f7f9fb', heavy: 1.5 }, { s: 'box', at: [0, top - 1.9, back - 5.2], size: [8.8, 0.5, 5.6], c: '#ffd23f', solid: false },
       // two attachment motors, shafts pointing up
@@ -45,9 +45,10 @@ export class Robot {
         { s: 'cyl', axis: 'x', r, h: 2.6, at: [s * ax, r, 0], c: '#20252b', solid: false }, { s: 'cyl', axis: 'x', r: r * 0.6, h: 2.66, at: [s * ax, r, 0], c: '#aab1b8', solid: false },
         { s: 'ball', r, at: [s * ax, r, 0], hidden: true, friction: 0, heavy: 0.2 },
         { s: 'cyl', axis: 'x', r: 2.2, h: 1.4, at: [s * ax, 2.2, rear], c: '#9aa1a8', solid: false }, { s: 'ball', r: 2.2, at: [s * ax, 2.2, rear], hidden: true, friction: 0, heavy: 0.2 }]),
-      { s: 'box', at: [o.offset / 10, Math.max(hy / 2 + 1, low + 1), -front + 1.4], size: [1.4, Math.max(1, hy - 1), 1.4], c: '#5b6066', heavy: 0.2 }
+      // bracket on the outside of the front wall that holds the attachment
+      { s: 'box', at: [o.offset / 10, (Math.min(hy, top) - 0.5 + hy + 0.4) / 2, -front - 0.4], size: [1.4, hy + 0.9 - Math.min(hy, top), 0.8], c: '#5b6066', heavy: 0.2 }
     ];
-    const ap = attachmentParts(o), hp = [o.offset / 10, hy, -front + 1.2];
+    const ap = attachmentParts(o), hp = [o.offset / 10, hy, -front - 0.6];
     this.fixed = o.motion === 'fixed';
     if (this.fixed) ap.forEach((p) => parts.push({ ...p, at: p.at.map((v, i) => v + hp[i]), heavy: 0.3 }));
     this.body = W.body({ name: 'robot', tag: 'robot', frame, group: 'robot', mass: o.mass, friction: 0.25, damping: 0.4, parts });

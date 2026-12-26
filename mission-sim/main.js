@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { World, DEG } from './core.js?v=3';
-import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=3';
-import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=3';
+import { World, DEG } from './core.js?v=4';
+import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=4';
+import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=4';
 
 const $ = (id) => document.getElementById(id), KEY = 'mm-sim-v2', DT = 1 / 240;
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage off */ }
@@ -151,10 +151,10 @@ $('defaultsBtn').onclick = () => { Object.assign(opt, DEFAULTS); save(); showOpt
 
 /* ---------- examples that work: a starting point to improve on ---------- */
 const EXAMPLES = {
-  M03: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 130, armStart: 10, start: [128, 397, 0], prog: '# Hook a red lever, pull it back, let go\ndrive 140\narm -25\ndrive -110\narm 30\nwait 1' },
-  M04: { offset: 0, shape: 'beam', width: 1, len: 13, height: 65, armStart: 0, start: [348, 785, -45], prog: '# Reach through the loop, lift, back away\ndrive 200\narm 45\ndrive -250\nwait 1' },
-  M05: { offset: 0, shape: 'hookdown', width: 4, len: 20, height: 65, armStart: -35, start: [354, 792, 0], prog: '# Lift the first red ball and push it over (10 points)\n# Can you reach the 20 point position?\ndrive 90\narm 13\ndrive 90\narm -25\ndrive -200' },
-  M11: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 100, armStart: 20, start: [1656, 434, -45], prog: '# Hook the end of the red bar and pull the cover down\ndrive 150\narm -20\ndrive -200' }
+  M03: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 130, armStart: 10, start: [128, 379, 0], prog: '# Hook a red lever, pull it back, let go\ndrive 140\narm -25\ndrive -110\narm 30\nwait 1' },
+  M04: { offset: 0, shape: 'beam', width: 1, len: 13, height: 65, armStart: 0, start: [361, 772, -45], prog: '# Reach through the loop, lift, back away\ndrive 200\narm 60\nwait 0.5\ndrive -250\nwait 1' },
+  M05: { offset: 0, shape: 'hookdown', width: 4, len: 20, height: 65, armStart: -35, start: [354, 777, 0], prog: '# Lift the first red ball and push it over (10 points)\n# Can you reach the 20 point position?\ndrive 90\narm 13\ndrive 90\narm -25\ndrive -200' },
+  M11: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 100, armStart: 20, start: [1669, 421, -45], prog: '# Hook the end of the red bar and pull the cover down\ndrive 150\narm -20\ndrive -200' }
 };
 const showOpt = () => document.querySelectorAll('[data-opt]').forEach((el) => { el.value = opt[el.dataset.opt]; el.dispatchEvent(new Event('input')); });
 $('example').onchange = () => {
