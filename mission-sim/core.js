@@ -76,7 +76,7 @@ function studs(g, p) {     // little studs on top of a plate (looks only)
 /* ---------- the simulated world ---------- */
 export class World {
   constructor(RAPIER, scene) {
-    this.R = RAPIER; this.scene = scene; this.bodies = [];
+    this.R = RAPIER; this.scene = scene; this.bodies = []; this.onStep = [];
     this.w = new RAPIER.World({ x: 0, y: -G, z: 0 });
     this.w.timestep = 1 / 240;
     this.w.integrationParameters.numSolverIterations = 8;
@@ -84,11 +84,11 @@ export class World {
     this.owner = new Map();          // collider handle -> {tag, body}
   }
   // frame = {pos: Vector3, yaw}: where the whole model stands. pos/q = body pose inside that frame.
-  body({ name, tag, frame, pos = [0, 0, 0], phi = 0, q, fixed = false, group = 'base', mass = 10, parts, friction = 0.35, damping = 1.5, linDamping = 0.05 }) {
+  body({ name, tag, frame, pos = [0, 0, 0], phi = 0, q, fixed = false, kinematic = false, group = 'base', mass = 10, parts, friction = 0.35, damping = 1.5, linDamping = 0.05 }) {
     const R = this.R, fq = quatY(frame ? frame.yaw : 0);
     const wp = v3(pos).applyQuaternion(fq).add(frame ? frame.pos : new THREE.Vector3());
     const wq = fq.clone().multiply(q || quatX(phi));
-    const d = (fixed ? R.RigidBodyDesc.fixed() : R.RigidBodyDesc.dynamic())
+    const d = (fixed ? R.RigidBodyDesc.fixed() : kinematic ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.dynamic())
       .setTranslation(wp.x, wp.y, wp.z).setRotation(wq).setAngularDamping(damping).setLinearDamping(linDamping).setCcdEnabled(!fixed);
     const rb = this.w.createRigidBody(d), g = new THREE.Group();
     const res = parts.map((p) => ({ p, r: resolve(p) }));
@@ -130,6 +130,12 @@ export class World {
     if (limits) j.setLimits(limits[0], limits[1]);
     return j;
   }
+  // Straight slide: b moves along `dir` (in both bodies' own axes, which must start lined up)
+  slide(a, b, at, dir, limits) {
+    const P = v3(at).applyQuaternion(quatY(a.frame.yaw)).add(a.frame.pos), loc = (o) => P.clone().sub(o.home.p).applyQuaternion(o.home.q.clone().invert());
+    const j = this.w.createImpulseJoint(this.R.JointData.prismatic(loc(a), loc(b), v3(dir)), a.rb, b.rb, true);
+    j.setContactsEnabled(false); j.setLimits(limits[0], limits[1]); return j;
+  }
   // Angle about the model's x axis (0 = as designed upright), -180..180 deg
   phi(b) {
     const q = new THREE.Quaternion().copy(b.rb.rotation()), f = quatY(b.frame ? b.frame.yaw : 0).invert().multiply(q);
@@ -154,6 +160,6 @@ export class World {
   }
   draw(b) { const t = b.rb.translation(), r = b.rb.rotation(); b.g.position.set(t.x, t.y, t.z); b.g.quaternion.set(r.x, r.y, r.z, r.w); }
   sync() { this.bodies.forEach((b) => { if (!b.rb.isFixed()) this.draw(b); }); }
-  step() { this.w.step(); }
+  step() { this.onStep.forEach((f) => f()); this.w.step(); }
   dispose() { this.scene.remove(this.group); this.w.free(); }
 }

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { World, DEG } from './core.js?v=6';
-import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=6';
-import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=6';
+import { World, DEG } from './core.js?v=7';
+import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=7';
+import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=7';
 
 const $ = (id) => document.getElementById(id), KEY = 'mm-sim-v2', DT = 1 / 240;
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage off */ }
@@ -115,7 +115,7 @@ function look(px, py, pz, tx, ty, tz) { cam.position.set(px, py, pz); orbit.targ
 const VIEWS = {
   field: () => { const k = cam.aspect < 1 ? 1.75 : 1; look(101, 120 * k, 105 * k, 101, 0, -52); }, top: () => look(101, cam.aspect < 1 ? 380 : 185, -57, 101, 0, -57.1),
   robot: () => { const p = robot.pose(), h = p.heading * DEG; look(p.x / 10 - Math.sin(h) * 45 + 14, 38, -p.y / 10 + Math.cos(h) * 45, p.x / 10, 5, -p.y / 10); follow = true; },
-  M01: () => { const k = cam.aspect < 1 ? 1.5 : 1; look(94, 50 * k, 26 * k, 94, 5, -13); }, M02: () => { const k = cam.aspect < 1 ? 1.35 : 1; look(63 - 20 * k, 10 + 11 * k, -53 + 24 * k, 63, 10, -53); }, M03: () => look(46, 24, -36, 9, 4, -63), M04: () => look(48, 30, -72, 15, 3, -102), M05: () => look(66, 30, -72, 40, 7, -108), M11: () => look(152, 30, -26, 141, 4, -58)
+  M01: () => { const k = cam.aspect < 1 ? 1.5 : 1; look(94, 50 * k, 26 * k, 94, 5, -13); }, M02: () => { const k = cam.aspect < 1 ? 1.35 : 1; look(63 - 20 * k, 10 + 11 * k, -53 + 24 * k, 63, 10, -53); }, M03: () => look(46, 24, -36, 9, 4, -63), M04: () => look(48, 30, -72, 15, 3, -102), M05: () => look(66, 30, -72, 40, 7, -108), M06: () => look(122, 26, -80, 150, 4, -106), M07: () => look(186, 24, -72, 160, 8, -103), M11: () => look(152, 30, -26, 141, 4, -58)
 };
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { follow = false; VIEWS[b.dataset.view](); }));
 const lastP = new THREE.Vector3();
@@ -155,7 +155,9 @@ const EXAMPLES = {
   M02: { offset: 0, shape: 'hookup', width: 3, len: 16, height: 60, armStart: -15, armSpeed: 90, start: [452, 341, 45], prog: '# Reach under the seeds, pull the hanging one clear, then lift (30 points)\ndrive 100\narm 5\ndrive -35\narm 40\ndrive -30\narm 90\ndrive -150' },
   M03: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 130, armStart: 10, start: [128, 379, 0], prog: '# Hook a red lever, pull it back, let go\ndrive 140\narm -25\ndrive -110\narm 30\nwait 1' },
   M04: { offset: 0, shape: 'beam', width: 1, len: 13, height: 65, armStart: 0, start: [361, 772, -45], prog: '# Reach through the loop, lift, back away\ndrive 200\narm 60\nwait 0.5\ndrive -250\nwait 1' },
-  M05: { offset: 0, shape: 'hookdown', width: 4, len: 20, height: 65, armStart: -35, start: [354, 777, 0], prog: '# Lift the first red ball and push it over (10 points)\n# Can you reach the 20 point position?\ndrive 90\narm 13\ndrive 90\narm -25\ndrive -200' },
+  M05: { offset: 0, shape: 'hookdown', width: 4, len: 20, height: 65, armStart: -35, start: [362, 777, 0], prog: '# Lift the first red ball and push it over (10 points)\n# Can you reach the 20 point position?\ndrive 90\narm 13\ndrive 90\narm -25\ndrive -200' },
+  M06: { offset: 0, shape: 'plough', width: 5, len: 9, height: 35, armStart: 0, start: [1322, 847, 45], prog: '# Push the ant home slowly so the leaves stay in (40 points)\n# Try speed 200 and watch what happens!\nspeed 80\ndrive 140\nspeed 200\ndrive -120\nwait 1' },
+  M07: { offset: 0, shape: 'hookdown', width: 5, len: 16, height: 70, armStart: -1, armSpeed: 90, start: [1608, 735, 0], prog: '# Reach over the red handle, hook it, pull, let go (20 points)\ndrive 97\narm -13\ndrive -65\narm 25\ndrive -120\nwait 1' },
   M11: { offset: 0, shape: 'hookdown', width: 1, len: 13, height: 100, armStart: 20, start: [1669, 421, -45], prog: '# Hook the end of the red bar and pull the cover down\ndrive 150\narm -20\ndrive -200' }
 };
 const showOpt = () => document.querySelectorAll('[data-opt]').forEach((el) => { el.value = opt[el.dataset.opt]; el.dispatchEvent(new Event('input')); });

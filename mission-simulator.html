@@ -98,7 +98,7 @@
       <div class="sim-stage" id="simStage">
         <canvas id="simCanvas" aria-label="3D practice field"></canvas>
         <div id="simLoading">Loading the field…</div>
-        <div class="views"><button data-view="field">Field</button><button data-view="top">Top</button><button data-view="robot">Follow robot</button><button data-view="M01">M01</button><button data-view="M02">M02</button><button data-view="M03">M03</button><button data-view="M04">M04</button><button data-view="M05">M05</button><button data-view="M11">M11</button></div>
+        <div class="views"><button data-view="field">Field</button><button data-view="top">Top</button><button data-view="robot">Follow robot</button><button data-view="M01">M01</button><button data-view="M02">M02</button><button data-view="M03">M03</button><button data-view="M04">M04</button><button data-view="M05">M05</button><button data-view="M06">M06</button><button data-view="M07">M07</button><button data-view="M11">M11</button></div>
         <div class="pad pad-l"><span></span><button data-hold="f" aria-label="Drive forward">▲</button><span></span><button data-hold="l" aria-label="Turn left">◀</button><button data-hold="b" aria-label="Drive back">▼</button><button data-hold="r" aria-label="Turn right">▶</button></div>
         <div class="pad pad-r"><button data-hold="u">Arm +</button><button data-hold="n">Arm −</button></div>
         <p id="readout"></p>
@@ -125,7 +125,7 @@
       <div class="panel">
         <h2>Program</h2>
         <textarea id="program" spellcheck="false" aria-label="Robot program"></textarea>
-        <div class="row"><button class="sbtn go" id="runBtn">▶ Run</button><select id="example" class="sbtn" aria-label="Load an example"><option value="">Load an example…</option><option value="M01">M01 Drone Survey</option><option value="M02">M02 Exploding Seeds</option><option value="M03">M03 Flip the Rock</option><option value="M04">M04 Lucky Leaves</option><option value="M05">M05 Reaching Roots</option><option value="M11">M11 Window to the Past</option></select></div>
+        <div class="row"><button class="sbtn go" id="runBtn">▶ Run</button><select id="example" class="sbtn" aria-label="Load an example"><option value="">Load an example…</option><option value="M01">M01 Drone Survey</option><option value="M02">M02 Exploding Seeds</option><option value="M03">M03 Flip the Rock</option><option value="M04">M04 Lucky Leaves</option><option value="M05">M05 Reaching Roots</option><option value="M06">M06 Leafcutter Frenzy</option><option value="M07">M07 Humongous Fungus</option><option value="M11">M11 Window to the Past</option></select></div>
         <p id="simSay" role="status"></p>
         <p class="small" style="margin:4px 0 0">drive 300 (mm) · turn 90 (right) · arm 60 (degrees) · wait 1 (seconds) · speed 200. Pybricks lines like robot.straight(300) work too, and you can paste your hub, motor and DriveBase lines.</p>
       </div>
@@ -137,7 +137,7 @@
     </div>
   </div>
   <div class="steps">
-    <div class="panel"><h2>Working now</h2><p>M01 Drone Survey, M02 Exploding Seeds, M03 Flip the Rock, M04 Lucky Leaves, M05 Reaching Roots, M11 Window to the Past. The clear blocks are missions we have not built yet.</p></div>
+    <div class="panel"><h2>Working now</h2><p>M01 Drone Survey, M02 Exploding Seeds, M03 Flip the Rock, M04 Lucky Leaves, M05 Reaching Roots, M06 Leafcutter Frenzy, M07 Humongous Fungus, M11 Window to the Past. The clear blocks are missions we have not built yet.</p></div>
     <div class="panel"><h2>What is real</h2><p>Positions, main sizes and hinge points come from the official drawings. Gravity, grip, contact and motor strength are simulated. Weights and friction are our estimates, so always check on the real field.</p></div>
     <div class="panel"><h2>Next steps</h2><ul><li>Add the other missions</li><li>Weigh the real models and tune the friction</li><li>Build attachments from single LEGO parts</li></ul></div>
   </div>
@@ -151,6 +151,6 @@
   <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
 </footer>
 <script src="script.js?v=6"></script>
-<script type="module" src="mission-sim/main.js?v=6"></script>
+<script type="module" src="mission-sim/main.js?v=7"></script>
 </body>
 </html>

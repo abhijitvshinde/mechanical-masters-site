@@ -3,7 +3,7 @@
 // corner). Simplified looks, real pivots and lever lengths. Not LEGO part files.
 // Each model stands in its own frame: -z is the model's front, x is left/right, y is up.
 import * as THREE from 'three';
-import { LU, DEG } from './core.js?v=6';
+import { LU, DEG, quatX, quatY } from './core.js?v=7';
 const C = { lime: '#a4c51a', dgrey: '#5b6066', grey: '#a3a8ad', red: '#c91a12', black: '#1d1f21', brown: '#6b3a22', dbrown: '#4a2a1a', green: '#1f8f45', dgreen: '#17663a', bright: '#4fae3a', tan: '#d9c08a', nougat: '#b07a4a', white: '#f1f2ee', yellow: '#f0c31b', pink: '#ef6f8e', trans: '#7be6a0' };
 export const MAT_W = 2019, MAT_H = 1143;
 const frameAt = (x, y, yaw) => ({ pos: new THREE.Vector3(x / 10, 0, -y / 10), yaw });
@@ -323,15 +323,135 @@ function seeds(W) {
 }
 const HOSE_K = 1.1e5;    // stiffness of one hose joint, dyn·cm per radian (estimate)
 
+/* ===== M06 Leafcutter Frenzy =====
+   The ant sits on a toothed rack. Rack -> 20-tooth gear, same axle 28-tooth gear -> 12-tooth gear
+   on the camshaft, so the cams spin 2.33 times faster than the first gear. Four cams bounce the
+   four leaves in their slots: push slowly or the leaves jump out. */
+function leafcutter(W) {
+  const tag = 'M06', f = frameAt(1534, 1076, 135 * DEG), TRAVEL = 5.5 * LU, SY = 2.6, RX = -1.5;
+  const slots = [[-2, C.green, C.green], [-0.4, '#a5501f', '#f28a1c'], [2, '#f2a01c', C.yellow], [3.6, C.white, C.white]], ROOF = 6.1;
+  const ribs = [-4.4, -2.8, -1.2, 0.4, 1.2, 2.8, 4.4], arch = geoArch();
+  const base = W.body({ name: 'ant nest', tag, frame: f, fixed: true, friction: 0.15, parts: [
+    { s: 'box', at: [0.4, 0.2, 0], size: [5.6, 0.4, 9.6], c: C.white, studs: [6, 12] },
+    { s: 'box', at: [2.8, 1.55, 0], size: [0.8, 2.7, 9.6], c: C.tan }, { s: 'box', at: [3.3, 0.6, 0], size: [0.9, 0.9, 9.6], c: C.tan, rot: [0, 0, -0.75], solid: false },
+    { s: 'box', at: [-2.8, 0.7, 0], size: [0.8, 1.1, 9.6], c: C.white }, { s: 'box', at: [-2.8, 1.45, -2.4], size: [0.82, 0.32, 4.8], c: C.bright }, { s: 'box', at: [-2.8, 1.45, 2.4], size: [0.8, 0.32, 4.8], c: C.tan },
+    { s: 'box', at: [-2.8, 2.15, 0], size: [0.8, 1, 9.6], c: C.white }, { s: 'box', at: [0, 1.6, 4.4], size: [4.8, 2.4, 0.8], c: C.tan },
+    { s: 'box', at: [2.8, 3.05, 0], size: [0.8, 0.32, 9.6], c: C.tan }, { s: 'box', at: [-2.8, 2.8, 0], size: [0.8, 0.32, 9.6], c: C.tan },
+    { s: 'box', at: [1.2, 1.4, -4.2], size: [2.2, 1.7, 1.2], c: C.tan }, { s: 'box', at: [1.1, 2.5, -4.0], size: [1.5, 0.5, 1.4], c: C.white },
+    // arches: drawn whole, solid as legs + roof
+    ...ribs.flatMap((z) => [{ s: 'geo', geo: arch, at: [0, 3.05, z], c: C.tan }, ...[-1, 1].map((k) => ({ s: 'box', at: [2.8 * k, 4.1, z], size: [0.8, 1.9, 0.76], hidden: true })), { s: 'box', at: [0, 5.3, z], size: [0.9, 1.5, 0.78], hidden: true, friction: 0 }]),
+    ...[-1, 1].flatMap((k) => [{ s: 'box', at: [1.27 * k, 5.35, 0], size: [1.64, 0.7, 9.4], c: C.tan, solid: false }, { s: 'box', at: [1.23 * k, 5.4, 0], size: [1.64, 1.46, 9.4], hidden: true, friction: 0 },
+      ...ribs.map((z, i) => ({ s: 'box', at: [1.3 * k, 5.88, z], size: [1.7, 0.36, 0.74], c: (i + (k > 0)) % 2 ? C.white : C.tan, rot: [0, 0, -0.13 * k], solid: false })),
+      ...slots.map(([z]) => ({ s: 'box', at: [0.72 * k, 5.95, z], size: [0.56, 0.4, 0.7], c: C.tan, solid: false }))]),
+    ...ribs.map((z) => ({ s: 'box', at: [0, 5.95, z], size: [1.5, 0.3, 0.7], c: C.green, solid: false })),
+    { s: 'box', at: [2.9, 3.6, -4.9], size: [0.8, 0.6, 0.3], c: C.green, solid: false }, { s: 'box', at: [-2.9, 3.6, -4.9], size: [0.8, 0.6, 0.3], c: C.green, solid: false },
+    { s: 'cyl', r: 0.3, h: 0.6, at: [-2.2, 6.4, 1.2], c: C.white, solid: false }, { s: 'ball', r: 0.62, at: [-2.2, 6.9, 1.2], c: '#e8f3f7', solid: false, mat: { transparent: true, opacity: 0.55 } },
+    // grey plates that hold the fungus stand (M07)
+    { s: 'box', at: [-3.9, 0.8, 2.6], size: [2.2, 0.3, 0.8], c: C.grey, rot: [0, 0.35, 0], solid: false }, { s: 'box', at: [-3.9, 2.0, 2.6], size: [2.2, 0.3, 0.8], c: C.grey, rot: [0, 0.35, 0], solid: false }
+  ] });
+  // ant + rack: z = 0 is the front of the red platform when it is pulled out
+  const z0 = -4.8 - TRAVEL - 2.4;
+  const ant = W.body({ name: 'ant', tag, frame: f, group: 'mech', mass: 22, friction: 0.25, linDamping: 14, pos: [RX, 0.15, z0], parts: [
+    { s: 'box', at: [0.3, 0.45, 0.85], size: [2.6, 0.5, 1.6], c: C.red }, { s: 'box', at: [0.3, 0.12, 0.85], size: [2.4, 0.2, 1.5], c: C.tan }, { s: 'box', at: [0.3, 0.8, 0.85], size: [1.5, 0.3, 1.5], c: C.red },
+    { s: 'box', at: [0, 0.42, 5.6], size: [1.5, 0.3, 8], c: C.white }, { s: 'box', at: [0, 0.6, 2.0], size: [1.5, 0.3, 0.8], c: C.red },
+    ...Array.from({ length: 24 }, (_, i) => ({ s: 'box', at: [0, 0.64, 2.6 + i * 0.29], size: [0.75, 0.16, 0.13], c: C.white, solid: false })),
+    { s: 'box', at: [0.3, 1.2, 0.95], size: [1.4, 0.5, 1.5], c: C.black }, { s: 'cyl', r: 0.2, h: 0.5, at: [0.3, 1.6, 0.55], c: C.red, solid: false }, { s: 'ball', r: 0.72, at: [0.3, 2.45, 0.55], c: C.red }, { s: 'cyl', r: 0.74, h: 0.22, at: [0.3, 2.45, 0.55], c: C.black, solid: false },
+    ...[-1, 1].map((k) => ({ s: 'cyl', r: 0.22, h: 0.3, at: [0.3 + 0.36 * k, 1.6, 1.4], c: C.dbrown, solid: false })),
+    ...[-1, 1].flatMap((k) => [0.3, 0.85, 1.4].map((z) => ({ s: 'box', at: [0.3 + 1.25 * k, 0.95, z], size: [1.0, 0.22, 0.22], c: C.black, rot: [0, 0, -0.6 * k], solid: false }))),
+    { s: 'geo', geo: blade(3.2, 0.75), at: [-0.9, 1.15, 1.7], rot: [1.2, 0, 1.75], c: C.green }
+  ] });
+  W.slide(base, ant, [RX, 0.5, -4.8], [0, 0, 1], [0, TRAVEL]);
+  const gears = W.body({ name: 'gears', tag, frame: f, kinematic: true, group: 'trunk', pos: [0, 1.8, -3.4], parts: [gear(1.0, 20, -1.5, C.tan), gear(1.42, 28, -0.45, C.grey)].flat() });
+  const cams = W.body({ name: 'cams', tag, frame: f, kinematic: true, group: 'mech', friction: 0.12, pos: [0, SY, 0], parts: [
+    { s: 'cyl', axis: 'z', r: 0.2, h: 8, at: [0, 0, 0.4], c: C.dgrey, solid: false },
+    ...slots.flatMap(([z], i) => { const a = [40, 220, 130, 310][i] * DEG, d = [Math.sin(a), -Math.cos(a)];   // which way each long side points
+      return [{ s: 'geo', geo: camGeo(), at: [0, 0, z], rot: [0, 0, Math.atan2(d[1], d[0])], c: C.black },
+        ...[[0, 0.46], [0.4, 0.66], [0.8, 0.74], [1.2, 0.64], [1.58, 0.42]].map(([r, q]) => ({ s: 'cyl', axis: 'z', r: q, h: 0.7, at: [d[0] * r, d[1] * r, z], hidden: true }))]; })
+  ] });
+  const travel = () => { const o = W.point(ant, [0, 0, 0]).sub(ant.home.p).applyQuaternion(quatY(-f.yaw)); return o.z; };
+  let last = null;
+  W.onStep.push(() => { const s = travel(); if (last !== null && Math.abs(s - last) < 1e-5) return; last = s;
+    gears.rb.setNextKinematicRotation(quatY(f.yaw).multiply(quatX(s / 1.0)));
+    cams.rb.setNextKinematicRotation(quatY(f.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), s / 1.0 * 28 / 12))); });
+  // leaves: origin at the bottom hole of the 7-hole beam
+  const frags = slots.map(([z, stem, leaf], i) => W.body({ name: 'leaf fragment ' + (i + 1), tag, frame: f, group: 'loose', mass: 4.2, friction: 0.12, damping: 1, pos: [0, SY + 0.46 + 0.4 + [0.05, 1.35, 0.35, 0.35][i], z], parts: [
+    { s: 'beam', n: 7, at: [0, 0, 0], dir: [0, 1, 0], axis: 'z', c: stem }, { s: 'geo', geo: blade(3.9, 0.72), at: [0, 3.6, -0.5], c: leaf },
+    { s: 'box', at: [0, 6.0, -0.55], size: [1.1, 2.8, 0.2], hidden: true, heavy: 0.6 }, { s: 'box', at: [0, 4.2, -0.5], size: [0.75, 1.2, 0.24], c: leaf }] }));
+  const inside = (b) => { const o = W.point(b, [0, 0, 0]).sub(f.pos).applyQuaternion(quatY(-f.yaw)), up = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion().copy(b.rb.rotation()));
+    return Math.abs(o.x) < 1.2 && Math.abs(o.z) < 4.8 && o.y < ROOF - 0.4 && o.y > 0.5 && up.y > 0.8; };
+  return { id: 'M06', parts: { ant, cams, frags, travel, inside }, score: () => {
+    const n = frags.filter(inside).length, home = travel() > TRAVEL - 0.2;
+    return [{ t: 'Ant is touching the nest: ' + n + ' leaf fragments inside (10 each)', p: 10 * n || 40, ok: home && n > 0 }];
+  } };
+}
+function geoArch() {     // 8 studs wide, 2 bricks tall
+  const s = new THREE.Shape(); s.moveTo(-3.2, 0); s.lineTo(-2.4, 0); s.absarc(0, 0, 2.4, Math.PI, 0, true); s.lineTo(3.2, 0); s.lineTo(3.2, 1.5); s.quadraticCurveTo(2.6, 2.3, 1.2, 2.6); s.lineTo(-1.2, 2.6); s.quadraticCurveTo(-2.6, 2.3, -3.2, 1.5);
+  const hole = new THREE.Shape(s.getPoints(8)); return new THREE.ExtrudeGeometry(hole, { depth: 0.74, bevelEnabled: false }).scale(1, 0.95, 1).translate(0, 0, -0.37);
+}
+function blade(len, w) {  // a leaf that stands up along +y and bends back a little
+  const s = new THREE.Shape(); s.moveTo(-0.3, 0); s.bezierCurveTo(-w * 1.5, len * 0.35, -w * 1.1, len * 0.8, 0, len); s.bezierCurveTo(w * 1.1, len * 0.8, w * 1.5, len * 0.35, 0.3, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false, curveSegments: 14 }), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.08 + 0.5 * Math.sin(p.getY(i) / len * 2.6)); g.computeVertexNormals(); return g;
+}
+function gear(r, n, x, c) {
+  return [{ s: 'cyl', axis: 'x', r: r - 0.1, h: 0.7, at: [x, 0, 0], c }, { s: 'cyl', axis: 'x', r: 0.22, h: 0.95, at: [x, 0, 0], c: C.black, solid: false },
+    ...Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI; return { s: 'box', at: [x, Math.cos(a) * r, Math.sin(a) * r], size: [0.66, 0.24, 0.13], rot: [a, 0, 0], c, solid: false }; })];
+}
+function camGeo() {
+  const s = new THREE.Shape(); s.moveTo(-0.46, 0); s.bezierCurveTo(-0.46, 0.7, 0.3, 0.8, 0.8, 0.76); s.bezierCurveTo(1.4, 0.74, 2, 0.4, 2, 0); s.bezierCurveTo(2, -0.4, 1.4, -0.74, 0.8, -0.76); s.bezierCurveTo(0.3, -0.8, -0.46, -0.7, -0.46, 0);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.66, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.33);
+}
+
+/* ===== M07 Humongous Fungus =====
+   Pull the red handle: the long beam slides out of the tower, a short grey link pulls the back end
+   of the white arms down, and the arms flip up and lean over the wall. f = forward (away from the
+   wall), u = up, in cm. */
+function fungus(W) {
+  const tag = 'M07', f = frameAt(1608, 1058, Math.PI), P = (x, fw, u) => [x, u, -fw];
+  const A0 = -55 * DEG, A1 = 78 * DEG, TILT = -33 * DEG, R = 2 * LU, LINK = 3 * LU, PV = [0.4, 10.2], S = [0.4, 8.3];
+  const out = [Math.cos(TILT), Math.sin(TILT)], B = [PV[0] - R * Math.cos(A0), PV[1] - R * Math.sin(A0)];
+  let t = 0; while (Math.hypot(S[0] - t * out[0] - B[0], S[1] - t * out[1] - B[1]) > LINK) t += 0.005;   // where the beam's inner end starts
+  const A = [S[0] - t * out[0], S[1] - t * out[1]];
+  const base = W.body({ name: 'fungus stand', tag, frame: f, fixed: true, parts: [
+    { s: 'box', at: P(0, 0, 0.32), size: [4.8, 0.64, 3.2], c: C.grey }, ...[-1.2, 1.2].map((d) => ({ s: 'box', at: P(0, d, 1.1), size: [4.8, 0.96, 0.8], c: C.white, studs: [6, 1] })),
+    ...[-1, 1].flatMap((k) => [{ s: 'beam', n: 7, at: P(1.6 * k, 0, 1.05), dir: [0, 1, 0], c: C.grey },
+      { s: 'beam', n: 5, at: P(0.8 * k, 1.2, 7.6), dir: [0, 1, 0], c: C.white }, { s: 'beam', n: 5, at: P(0.8 * k, -1.2, 7.6), dir: [0, 1, 0], c: C.white },
+      { s: 'beam', n: 4, at: P(0.8 * k, -1.2, 7.6), dir: [0, 0, -1], c: C.white }, { s: 'beam', n: 3, at: P(1.2 * k, -2.0, 8.8), dir: [0, 1, 0], axis: 'z', c: C.white }]),
+    { s: 'beam', n: 3, at: P(-0.8, 0, 1.05), dir: [1, 0, 0], axis: 'z', c: C.grey }, { s: 'beam', n: 5, at: P(-1.6, 0, 6.7), dir: [1, 0, 0], axis: 'y', c: C.grey },
+    { s: 'beam', n: 3, at: P(0, 1.2, 9.2), dir: [0, 1, 0], c: C.red }
+  ] });
+  // arms: origin at the pivot, long part along -z; the short bend turns the ends up by 45 degrees
+  const c4 = 4 * LU, b45 = [0, Math.SQRT1_2, -Math.SQRT1_2], tip = [0, 7 * LU * Math.SQRT1_2, -c4 - 7 * LU * Math.SQRT1_2];
+  const rope = [[-2.9, 0.9, -4.1], [-3.2, 1.7, -5.8], [-2.7, 3.2, -7.0], [-1.4, 3.3, -8.0], [0, 3.2, -8.4], [1.4, 3.3, -8.0], [2.7, 3.2, -7.0], [3.2, 1.7, -5.8], [2.9, 0.9, -4.1]];
+  const arms = W.body({ name: 'mycelium', tag, frame: f, group: 'mech', mass: 20, damping: 1.2, pos: P(0, ...PV), phi: A0, parts: [
+    ...[-1, 1].flatMap((k) => [{ s: 'beam', n: 7, at: [1.6 * k, 0, R], dir: [0, 0, -1], c: C.white }, { s: 'beam', n: 3, at: [1.6 * k, 0, -c4], dir: b45, c: C.white },
+      { s: 'beam', n: 7, at: [2.4 * k, LU * Math.SQRT1_2, -c4 - LU * Math.SQRT1_2], dir: b45, c: C.white }, { s: 'cyl', axis: 'x', r: 0.37, h: 0.8, at: [1.6 * k, tip[1], tip[2]], c: C.white }, { s: 'cyl', axis: 'x', r: 0.25, h: 0.16, at: [2.8 * k, tip[1] - 1.7, tip[2] + 1.7], c: C.red, solid: false }]),
+    { s: 'cyl', axis: 'x', r: 0.33, h: 2.4, at: [0, 0, -3 * LU], c: C.grey }, { s: 'tube', r: 0.07, pts: rope, c: C.white, solid: false },
+    ...rope.slice(1, -1).map((p) => ({ s: 'ball', r: 0.17, at: p, c: C.white, solid: false }))
+  ] });
+  W.hinge(base, arms, P(0, ...PV), [A0, A1]);
+  const lk = Math.atan2(A[1] - B[1], A[0] - B[0]);
+  const link = W.body({ name: 'grey link', tag, frame: f, group: 'trunk', mass: 3, pos: P(0, ...B), phi: lk, parts: [-0.8, 0.8].map((x) => ({ s: 'beam', n: 4, at: [x, 0, 0], dir: [0, 0, -1], c: C.grey, thin: true })) });
+  const guide = W.body({ name: 'beam guide', tag, frame: f, group: 'trunk', mass: 2, damping: 4, pos: P(0, ...S), phi: TILT, parts: [{ s: 'ball', r: 0.3, at: [0, 0, 0], hidden: true }] });
+  const bar = W.body({ name: 'red handle', tag, frame: f, group: 'mech', mass: 10, damping: 1.5, linDamping: 0.6, pos: P(0, ...A), phi: TILT, parts: [
+    { s: 'beam', n: 15, at: [0, 0, 0], dir: [0, 0, -1], c: C.white }, { s: 'cyl', axis: 'x', r: 0.36, h: 5, at: [0, 0, -14 * LU], c: C.red }, ...[-1, 1].map((k) => ({ s: 'ball', r: 0.55, at: [2.6 * k, 0, -14 * LU], c: C.red })),
+    { s: 'cyl', axis: 'x', r: 0.36, h: 0.8, at: [0.8, 0, -5 * LU], c: C.white, solid: false }] });
+  W.hinge(arms, link, P(0, ...B)); W.hinge(link, bar, P(0, ...A)); W.hinge(base, guide, P(0, ...S), [TILT, 25 * DEG]);
+  W.slide(guide, bar, P(0, ...S), [0, 0, -1], [-0.3, 4]);
+  [arms, link, guide, bar].forEach((b) => b.rb.setAdditionalSolverIterations(12));
+  return { id: 'M07', parts: { arms, bar, link }, score: () => [{ t: 'Mycelium is completely extended', p: 20, ok: W.phi(arms) > 70 }] };
+}
+
 export const WORKING = {
   M01: { name: 'Drone Survey', build: drone, at: [1000, 100], noEquip: true },
   M02: { name: 'Exploding Seeds', build: seeds, at: [640, 540] },
   M03: { name: 'Flip the Rock', build: rock, at: [80, 660] }, M04: { name: 'Lucky Leaves', build: leaves, at: [130, 1010], noEquip: true },
-  M05: { name: 'Reaching Roots', build: roots, at: [402, 1080], noEquip: true }, M11: { name: 'Window to the Past', build: windowPast, at: [1416, 590] }
+  M05: { name: 'Reaching Roots', build: roots, at: [402, 1080], noEquip: true }, M06: { name: 'Leafcutter Frenzy', build: leafcutter, at: [1534, 1076] },
+  M07: { name: 'Humongous Fungus', build: fungus, at: [1608, 1058], noEquip: true }, M11: { name: 'Window to the Past', build: windowPast, at: [1416, 590] }
 };
 // Not simulated yet: a plain block the size of the model's footprint, so paths stay realistic.
 export const PLANNED = [
-  ['M06/07', 'Leafcutter Frenzy + Humongous Fungus', 1535, 1076, 120, 90, 110, 45], ['M08/09', 'Tangled + Research Platform', 579, 1076, 104, 90, 240, 0],
+  ['M08/09', 'Tangled + Research Platform', 579, 1076, 104, 90, 240, 0],
   ['M10', 'Snail habitat', 755, 1051, 40, 32, 90, 30], ['M10', 'Spider habitat', 1053, 723, 48, 26, 100, 45], ['M12', 'Forest Elder', 1956, 759, 64, 64, 190, 0], ['M12', 'Post', 1953, 542, 16, 56, 50, 0],
   ['Dock', 'Farm dock', 1008, 628, 88, 136, 60, 0], ['Dock', 'City dock', 1290, 92, 88, 136, 60, 0], ['Dock', 'Mine dock', 1904, 1035, 88, 136, 60, -45]
 ];
