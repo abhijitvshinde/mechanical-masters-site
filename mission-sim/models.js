@@ -3,7 +3,7 @@
 // corner). Simplified looks, real pivots and lever lengths. Not LEGO part files.
 // Each model stands in its own frame: -z is the model's front, x is left/right, y is up.
 import * as THREE from 'three';
-import { LU, DEG } from './core.js?v=4';
+import { LU, DEG } from './core.js?v=5';
 const C = { lime: '#a4c51a', dgrey: '#5b6066', grey: '#a3a8ad', red: '#c91a12', black: '#1d1f21', brown: '#6b3a22', dbrown: '#4a2a1a', green: '#1f8f45', dgreen: '#17663a', bright: '#4fae3a', tan: '#d9c08a', nougat: '#b07a4a', white: '#f1f2ee', yellow: '#f0c31b', pink: '#ef6f8e', trans: '#7be6a0' };
 export const MAT_W = 2019, MAT_H = 1143;
 const frameAt = (x, y, yaw) => ({ pos: new THREE.Vector3(x / 10, 0, -y / 10), yaw });
@@ -182,13 +182,74 @@ function windowPast(W) {
   return { id: 'M11', parts: { door }, score: () => [{ t: 'Root cover is down, touching the mat', p: 20, ok: W.phi(door) < 9 }] };
 }
 
+/* ===== M01 Drone Survey =====
+   A folding A-frame. The pilot's seat turns on a fixed plate; two long "cables" (33 units, hole to
+   hole) go to the drone and two more to the red scan marker, which slides on the mat. Push the
+   marker towards the pilot and the drone goes up. The LiDAR map is a flap that lies face down over
+   the survey area; the marker's sloped nose can slide under it and flip it. */
+function drone(W) {
+  const tag = 'M01', f = frameAt(1152, 55, Math.PI / 2), LEN = 33 * LU, yP = 1.9, yD = 3.3, yM = 1.3;
+  const aA = Math.asin((yD - yP) / LEN), aB = Math.asin((yD - yM) / LEN), zD = -LEN * Math.cos(aA), zM = zD - LEN * Math.cos(aB);
+  const base = W.body({ name: 'pilot plate', tag, frame: f, fixed: true, parts: [{ s: 'cyl', r: 3.2, h: 0.32, at: [0, 0.16, 0], c: C.grey }, { s: 'box', at: [0, 0.45, 0], size: [3.1, 0.26, 3.1], c: C.black, solid: false }] });
+  const pilot = W.body({ name: 'pilot', tag, frame: f, group: 'mech', mass: 28, damping: 4, pos: [0, 0.6, 0], parts: [
+    { s: 'cyl', r: 2.4, h: 0.32, at: [0, 0.16, 0], c: C.grey }, { s: 'box', at: [0, 0.45, 0], size: [3.2, 0.3, 1.6], c: '#b5d334', solid: false },
+    ...[-1, 1].map((s) => ({ s: 'box', at: [1.9 * s, 0.95, 0], size: [1.3, 1.1, 1.6], c: C.dgrey })), ...[-1, 1].map((s) => ({ s: 'cyl', axis: 'x', r: 0.24, h: 1.2, at: [2.9 * s, yP - 0.6, 0], c: C.yellow, solid: false })),
+    { s: 'box', at: [0, 1.5, 0.75], size: [1.4, 1.9, 0.25], c: '#b5d334', solid: false },
+    { s: 'box', at: [0, 1.0, -0.3], size: [1.2, 0.5, 1.2], c: '#1b8a8f', solid: false }, { s: 'box', at: [0, 1.85, 0.15], size: [1.2, 1.2, 0.7], c: C.brown }, { s: 'ball', r: 0.52, at: [0, 2.95, 0.15], c: C.white, solid: false }, { s: 'box', at: [0, 1.7, -0.6], size: [0.8, 0.25, 0.4], c: C.black, solid: false },
+    { s: 'cyl', r: 0.16, h: 3.4, at: [1.2, 2.0, -1.7], c: C.black, solid: false }, { s: 'cyl', axis: 'z', r: 0.95, h: 0.12, at: [1.2, 3.6, -2.0], c: '#dff3fb', solid: false, mat: { transparent: true, opacity: 0.6 } }, { s: 'cyl', axis: 'z', r: 0.2, h: 1.1, at: [1.2, 3.6, -2.6], c: '#c9962c', solid: false }
+  ] });
+  const rods = (x) => [-1, 1].flatMap((s) => [{ s: 'cyl', axis: 'z', r: 0.22, h: LEN - 0.8, at: [x * s, 0, -LEN / 2], c: C.black }, { s: 'cyl', axis: 'x', r: 0.36, h: 0.75, at: [x * s, 0, 0], c: C.black, solid: false }, { s: 'cyl', axis: 'x', r: 0.36, h: 0.75, at: [x * s, 0, -LEN], c: C.black, solid: false }]);
+  const linkA = W.body({ name: 'cables', tag, frame: f, group: 'mech', mass: 11, damping: 1, pos: [0, yP, 0], phi: aA, parts: rods(2.95) });
+  const dr = W.body({ name: 'drone', tag, frame: f, group: 'loose', mass: 26, damping: 3, pos: [0, yD, zD], parts: [
+    { s: 'box', at: [0, 0.96 - yD, 0], size: [1.6, 1.92, 1.6], c: '#8fdcf0', heavy: 2, friction: 0.3, mat: { transparent: true, opacity: 0.8 } }, { s: 'box', at: [0, 2.08 - yD, 0], size: [1.6, 0.32, 3.2], c: '#4db8dd' },
+    { s: 'box', at: [0, 2.7 - yD, 0], size: [1.6, 0.95, 1.6], c: C.red }, ...[-1, 1].map((s) => ({ s: 'box', at: [0, 2.7 - yD, 1.2 * s], size: [1.5, 0.95, 0.8], c: C.dgrey })),
+    { s: 'box', at: [0, 0.05, 0], size: [1.6, 0.32, 4.8], c: C.white }, { s: 'box', at: [0, 0.05, 0], size: [3.9, 0.34, 1.6], c: C.white }, { s: 'cyl', axis: 'x', r: 0.23, h: 6.6, at: [0, 0, 0], c: C.tan, solid: false },
+    ...[[0, 1.65], [0, -1.65], [1.5, 0], [-1.5, 0]].flatMap(([x, z]) => [{ s: 'cyl', r: 0.8, h: 0.3, at: [x, 0.38, z], c: C.black }, { s: 'cyl', r: 0.28, h: 0.06, at: [x, 0.55, z], c: C.white, solid: false }])
+  ] });
+  const linkB = W.body({ name: 'cables', tag, frame: f, group: 'mech', mass: 11, damping: 1, pos: [0, yD, zD], phi: -aB, parts: rods(2.1) });
+  const slope = new THREE.Shape(); slope.moveTo(0, 0); slope.lineTo(1.6, 0); slope.lineTo(1.6, 0.16); slope.lineTo(0.8, 0.96); slope.lineTo(0, 0.96); slope.closePath();
+  const sg = new THREE.ExtrudeGeometry(slope, { depth: 3.2, bevelEnabled: false }); sg.rotateY(Math.PI / 2); sg.translate(-1.6, 0, 0);
+  const marker = W.body({ name: 'scan marker', tag, frame: f, group: 'loose', mass: 34, damping: 2, friction: 0.25, pos: [0, yM, zM], parts: [
+    { s: 'box', at: [0, 0.2 - yM, 0], size: [2.8, 0.36, 3.4], c: '#8e120c', friction: 0.25 }, { s: 'box', at: [0, 0.52 - yM, 0], size: [3.2, 0.32, 4.8], c: C.red, friction: 0.15 },
+    { s: 'geo', geo: sg, at: [0, 0.68 - yM, -0.8], c: C.red }, { s: 'box', at: [0, 1.13 - yM, -1.9], size: [3.2, 0.3, 1.1], rot: [-0.785, 0, 0], hidden: true, friction: 0.15 }, { s: 'box', at: [0, 1.16 - yM, -1.2], size: [3.2, 0.96, 0.8], hidden: true, friction: 0.15 },
+    { s: 'box', at: [0, 1.16 - yM, 0.8], size: [3.2, 0.96, 3.2], c: C.red, friction: 0.15 }, { s: 'box', at: [0, 2.24 - yM, 1.2], size: [3.2, 1.28, 2.4], c: C.red, friction: 0.15 },
+    { s: 'cyl', axis: 'x', r: 0.24, h: 5.0, at: [0, 0, 0], c: C.yellow, solid: false }
+  ] });
+  W.hinge(base, pilot, [0, 0.6, 0], null, { x: 0, y: 1, z: 0 });
+  W.hinge(pilot, linkA, [0, yP, 0]); W.hinge(linkA, dr, [0, yD, zD]); W.hinge(dr, linkB, [0, yD, zD]); W.hinge(linkB, marker, [0, yM, zM]);
+
+  /* LiDAR map. Its frame sits on the middle of the survey area and faces the pilot. */
+  const m = frameAt(1058.5, 216, -150 * DEG), H = [0, 0.9, 2.5], S = Math.SQRT1_2 * 3 * LU;
+  const stand = W.body({ name: 'map stand', tag, frame: m, fixed: true, parts: [
+    { s: 'box', at: [0, 0.65, 3.25], size: [8.0, 1.3, 0.8], c: C.dgrey }, { s: 'box', at: [0, 1.38, 3.25], size: [3.2, 0.16, 0.8], c: '#3f444a', solid: false },
+    ...[-1, 1].flatMap((s) => [{ s: 'box', at: [3.65 * s, 0.65, 1.7], size: [0.8, 1.3, 3.9], c: C.dgrey }, { s: 'box', at: [4.6 * s, 0.75, 2.45], size: [1.3, 1.5, 1.6], c: '#4d5258' }, { s: 'box', at: [2.6 * s, 0.75, 4.25], size: [1.6, 1.5, 1.3], c: '#4d5258' }]),
+    { s: 'cyl', axis: 'x', r: 0.8, h: 0.14, at: [5.5, 0.85, 2.45], c: C.white }, { s: 'cyl', axis: 'x', r: 0.22, h: 1.7, at: [6.4, 0.85, 2.45], c: '#c9962c' }
+  ] });
+  const blob = (x, z, r, c) => ({ s: 'cyl', r, h: 0.34, at: [x, S + 0.78, z], c, solid: false }), z0 = S + 2 * LU;
+  const map = W.body({ name: 'LiDAR map', tag, frame: m, group: 'mech', mass: 24, damping: 1.2, friction: 0.15, pos: H, phi: -146 * DEG, parts: [
+    ...[-1, 1].flatMap((s) => [{ s: 'beam', n: 4, at: [2.8 * s, 0, 0], dir: [0, 1, 1], c: C.grey }, { s: 'beam', n: 4, at: [2.8 * s, S, S], dir: [0, 0, 1], c: C.grey }, { s: 'cyl', axis: 'x', r: 0.36, h: 1.6, at: [1.7 * s, S / 3, S / 3], c: C.grey, friction: 0.1 }]),
+    ...[-1, 1].flatMap((s) => [{ s: 'box', at: [0, S, z0 + 1.2 * s], size: [4.8, 0.96, 0.8], c: C.grey }, { s: 'box', at: [2.0 * s, S, z0], size: [0.8, 0.96, 1.6], c: C.grey }]),
+    { s: 'box', at: [0, S + 0.6, z0], size: [4.6, 0.3, 3.0], c: C.dgreen }, { s: 'box', at: [0, S + 0.72, z0 - 1.0], size: [1.6, 0.3, 1.5], c: '#a5592f', solid: false },
+    blob(-1.7, z0 + 0.6, 0.75, C.bright), blob(1.6, z0 + 0.6, 0.75, C.bright), blob(-1.6, z0 - 0.8, 0.6, C.green), blob(1.6, z0 - 0.8, 0.6, C.green), blob(0, z0 + 0.8, 0.7, C.green), blob(-0.5, z0 + 0.2, 0.28, C.red)
+  ] });
+  W.hinge(stand, map, H, [-165 * DEG, -8 * DEG]);
+  const inv = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -m.yaw);
+  const inArea = () => { for (const x of [-1.6, -0.8, 0, 0.8, 1.6]) for (const z of [-2.4, -1.2, 0, 1.2, 2.4]) { const p = W.point(marker, [x, -yM, z]).sub(m.pos).applyQuaternion(inv); if (Math.abs(p.x) < 3.1 && Math.abs(p.z) < 2.7) return true; } return false; };
+  return { id: 'M01', parts: { pilot, drone: dr, marker, map }, score: () => {
+    const pts = [[-0.8, -yD, -0.8], [0.8, -yD, -0.8], [-0.8, -yD, 0.8], [0.8, -yD, 0.8], [-0.8, 0.5, -2.4], [0.8, 0.5, -2.4], [-0.8, 0.5, 2.4], [0.8, 0.5, 2.4], [-2.3, 0.5, 0], [2.3, 0.5, 0]];   // any part, even upside down
+    const up = Math.min(...pts.map((a) => W.point(dr, a).y)) > 0.3;
+    return [{ t: 'Drone is off the mat', p: 20, ok: up }, { t: 'LiDAR map flipped, scan marker in the survey area', p: 10, ok: up && W.phi(map) > -25 && inArea() }];
+  } };
+}
+
 export const WORKING = {
+  M01: { name: 'Drone Survey', build: drone, at: [1000, 100], noEquip: true },
   M03: { name: 'Flip the Rock', build: rock, at: [80, 660] }, M04: { name: 'Lucky Leaves', build: leaves, at: [130, 1010], noEquip: true },
   M05: { name: 'Reaching Roots', build: roots, at: [402, 1080], noEquip: true }, M11: { name: 'Window to the Past', build: windowPast, at: [1416, 590] }
 };
 // Not simulated yet: a plain block the size of the model's footprint, so paths stay realistic.
 export const PLANNED = [
-  ['M01', 'Drone Survey', 1161, 55, 64, 64, 60, 0], ['M01', 'LiDAR map', 1064, 226, 78, 60, 40, 30], ['M02', 'Exploding Seeds', 640, 540, 56, 48, 180, 45],
+  ['M02', 'Exploding Seeds', 640, 540, 56, 48, 180, 45],
   ['M06/07', 'Leafcutter Frenzy + Humongous Fungus', 1535, 1076, 120, 90, 110, 45], ['M08/09', 'Tangled + Research Platform', 579, 1076, 104, 90, 240, 0],
   ['M10', 'Snail habitat', 755, 1051, 40, 32, 90, 30], ['M10', 'Spider habitat', 1053, 723, 48, 26, 100, 45], ['M12', 'Forest Elder', 1956, 759, 64, 64, 190, 0], ['M12', 'Post', 1953, 542, 16, 56, 50, 0],
   ['Dock', 'Farm dock', 1008, 628, 88, 136, 60, 0], ['Dock', 'City dock', 1290, 92, 88, 136, 60, 0], ['Dock', 'Mine dock', 1904, 1035, 88, 136, 60, -45]
