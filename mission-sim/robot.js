@@ -2,7 +2,7 @@
 // tyres at the back, and two attachment motors side by side over the axle with gears facing up.
 // Robot frame: -z is forward, x is right, origin on the mat under the middle of the wheel axle.
 import * as THREE from 'three';
-import { LU, DEG, G } from './core.js?v=5';
+import { LU, DEG, G } from './core.js?v=6';
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export const DEFAULTS = {

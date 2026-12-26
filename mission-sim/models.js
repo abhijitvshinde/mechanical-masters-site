@@ -3,7 +3,7 @@
 // corner). Simplified looks, real pivots and lever lengths. Not LEGO part files.
 // Each model stands in its own frame: -z is the model's front, x is left/right, y is up.
 import * as THREE from 'three';
-import { LU, DEG } from './core.js?v=5';
+import { LU, DEG } from './core.js?v=6';
 const C = { lime: '#a4c51a', dgrey: '#5b6066', grey: '#a3a8ad', red: '#c91a12', black: '#1d1f21', brown: '#6b3a22', dbrown: '#4a2a1a', green: '#1f8f45', dgreen: '#17663a', bright: '#4fae3a', tan: '#d9c08a', nougat: '#b07a4a', white: '#f1f2ee', yellow: '#f0c31b', pink: '#ef6f8e', trans: '#7be6a0' };
 export const MAT_W = 2019, MAT_H = 1143;
 const frameAt = (x, y, yaw) => ({ pos: new THREE.Vector3(x / 10, 0, -y / 10), yaw });
@@ -242,14 +242,95 @@ function drone(W) {
   } };
 }
 
+/* ===== M02 Exploding Seeds =====
+   A slanted green stalk holds three gold rings, one per seed. One seed just hangs there. The other
+   two sit on the ends of bent springy hoses, so they jump away when their ring slides off the
+   stalk. Each hose is a chain of short stiff pieces with a spring in every joint; BEND is the
+   resting shape of the bent hose (radians per joint), worked out from its length and end points. */
+const HOSE = [
+  { ir: -0.55, up: 19.3, z: 6.5, yaw: -Math.PI / 2, roll: 1.47, bend: [-0.085, 0.21, -0.21, 0.523, -0.334, 0.751, -0.389, 0.739, -0.329, 0.486, -0.199] },
+  { ir: 2.47, up: 18.5, z: 5.75, yaw: Math.PI / 2, roll: 2.087, bend: [-0.067, -0.254, -0.121, -0.565, -0.182, -0.793, -0.215, -0.786, -0.197, -0.543, -0.152] }
+];
+function seeds(W) {
+  const tag = 'M02', f = frameAt(640, 540, 135 * DEG);       // front (the stalk) points to the red home corner
+  const P = (r, up, z) => [-r * LU, up * LU, z * LU];           // r = to the right when you look at the front
+  const slant = [0, 0.6, 0.8], steep = [0, 0.862, 0.507], e = 30.5 * DEG, sd = [0, Math.sin(e), -Math.cos(e)];
+  const at = (p, d, n) => p.map((v, i) => v + d[i] * n * LU), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  const A = P(1, 12.9, 0.2), B = P(1, 14.7, 2.6), D = at(B, steep, 3), T = at(D, slant, 3.6);
+  const rod = (a, b, r, c, o = {}) => { const L = Math.hypot(...a.map((v, i) => b[i] - v)), t = Math.atan2(b[2] - a[2], b[1] - a[1]); return { s: 'cyl', r, h: L, at: mid(a, b), rot: [t, 0, 0], c, ...o }; };
+  W.body({ name: 'plant', tag, frame: f, fixed: true, friction: 0.25, parts: [
+    ...[-3, 3].map((r) => ({ s: 'beam', n: 5, at: P(r, 0.5, -2), dir: [0, 0, 1], c: C.dgrey })), ...[-2, 2].map((r) => ({ s: 'beam', n: 7, at: P(r, 0.5, -3), dir: [0, 0, 1], c: C.grey })),
+    ...[-3, 3].map((z) => ({ s: 'beam', n: 5, at: P(2, 0.5, z), dir: [1, 0, 0], axis: 'z', c: C.grey })),
+    { s: 'beam', n: 3, at: P(1, 0.5, 0), dir: [0, 0, 1], c: C.grey }, { s: 'beam', n: 3, at: P(1, 0.5, 1), dir: [0, 1, 0], c: C.grey },
+    { s: 'beam', n: 11, at: P(0, 0.5, 1), dir: [0, 1, 0], c: C.lime }, { s: 'beam', n: 7, at: P(-1, 7.5, 1), dir: [0, 1, 0], c: C.lime }, { s: 'beam', n: 3, at: P(-1, 13.5, 1), dir: slant, c: C.lime },
+    { s: 'beam', n: 7, at: P(0, 14.7, 2.6), dir: slant.map((v) => -v), c: C.lime }, { s: 'beam', n: 7, at: P(2, 14.7, 2.6), dir: slant.map((v) => -v), c: C.lime },
+    rod(A, at(A, slant, 1.4), 0.36, C.lime), rod(at(A, slant, 1.4), B, 0.36, C.yellow), rod(B, D, 0.36, C.yellow), rod(D, T, 0.36, C.yellow),
+    { s: 'cyl', axis: 'x', r: 0.38, h: 1.5, at: P(0.2, 19.3, 6.5), c: C.yellow }, { s: 'cyl', axis: 'x', r: 0.38, h: 1.5, at: P(1.7, 18.5, 5.75), c: C.yellow },
+    { s: 'cyl', axis: 'x', r: 0.14, h: 2.6, at: D, c: C.green, solid: false }, { s: 'cyl', axis: 'x', r: 0.4, h: 0.35, at: [D[0] + 1.1, D[1], D[2]], c: C.pink, solid: false }, { s: 'cyl', axis: 'x', r: 0.55, h: 0.12, at: [D[0] - 0.8, D[1], D[2]], c: C.bright, solid: false },
+    { s: 'box', at: P(2.9, 13.6, 1.2), size: [0.12, 1.3, 1.5], rot: [0.6, 0, 0], c: '#5b3aa0', solid: false }, { s: 'cyl', axis: 'x', r: 0.5, h: 0.12, at: P(2.8, 14.4, 2.2), c: C.bright, solid: false }, { s: 'cyl', axis: 'x', r: 0.5, h: 0.12, at: P(-1.8, 14.4, 2.2), c: C.bright, solid: false }
+  ] });
+  const tip = at(A, sd, 6.6);
+  const stalk = W.body({ name: 'stalk', tag, frame: f, fixed: true, friction: 0.3, parts: [rod(A, tip, 0.16, C.green), rod(A, at(A, sd, 0.9), 0.34, C.green)] });
+  // gold ring: centre, radius 0.78 cm, n = angle of the hole's direction inside the seed's own x-y plane
+  const ring = (c, u, v) => { const pts = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; pts.push(c.map((k, j) => k + 0.78 * (Math.cos(a) * u[j] + Math.sin(a) * v[j]))); } return { s: 'tube', pts, r: 0.16, c: '#d9a441', friction: 0.3 }; };
+  const spikes = (x, y, z, ax) => [0, 1, 2, 3].map((i) => { const a = i * Math.PI / 2 + 0.6; return { s: 'ball', r: 0.32, at: ax === 'y' ? [x + 0.85 * Math.cos(a), y, z + 0.85 * Math.sin(a)] : [x + 0.85 * Math.cos(a), y + 0.85 * Math.sin(a), z], c: C.brown }; });
+  const free = at(A, sd, 1.6), out = [];
+  out.push({ ring: [0, 0, 0], n: [0, 0, 1], b: W.body({ name: 'seed', tag, frame: f, group: 'loose', mass: 9, damping: 1, pos: [free[0], free[1] - 0.6, free[2]], parts: [
+    ring([0, 0, 0], [1, 0, 0], [0, 1, 0]), { s: 'cyl', r: 0.3, h: 1.0, at: [0, -1.35, 0], c: C.brown }, { s: 'cyl', r: 0.36, h: 1.5, at: [0, -2.0, 0], c: C.red },
+    { s: 'cyl', r: 0.8, h: 1.6, at: [0, -3.5, 0], c: C.brown }, { s: 'cyl', r: 0.45, r2: 0.78, h: 0.6, at: [0, -4.55, 0], c: C.brown }, ...spikes(0, -3.6, 0, 'y')] }) });
+  // one ribbed piece of hose, drawn as a single shape
+  const SEG = 19 * LU / 10, prof = [new THREE.Vector2(0.01, -0.1)];
+  for (let k = 0; k < 5; k++) { const y = k * SEG / 5, w = SEG / 5; prof.push(new THREE.Vector2(0.23, y), new THREE.Vector2(0.23, y + w * 0.25), new THREE.Vector2(0.31, y + w * 0.35), new THREE.Vector2(0.31, y + w * 0.8), new THREE.Vector2(0.23, y + w * 0.9)); }
+  prof.push(new THREE.Vector2(0.01, SEG + 0.1));
+  const hoseGeo = new THREE.LatheGeometry(prof, 10); hoseGeo.rotateX(-Math.PI / 2);
+  HOSE.forEach((h) => {
+    const N = 10, L = 19 * LU / N, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+    let q = new THREE.Quaternion().setFromAxisAngle(Y, h.yaw), p = new THREE.Vector3(...P(h.ir, h.up, h.z));
+    let prev = W.body({ name: 'hose root', tag, frame: f, fixed: true, pos: p.toArray(), q: q.clone(), parts: [{ s: 'cyl', axis: 'z', r: 0.3, h: 0.3, at: [0, 0, 0], c: C.lime, solid: false }] });
+    for (let i = 0; i <= N; i++) {
+      const ax = i % 2 ? Y : X; q = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ax, h.bend[i]));
+      let parts, mass = 0.9;
+      if (i < N) parts = [{ s: 'cyl', axis: 'z', r: 0.24, h: L, at: [0, 0, -L / 2], hidden: true }, { s: 'geo', geo: hoseGeo, c: '#9dbd1f' }];
+      else {
+        const n = [Math.cos(h.roll), Math.sin(h.roll), 0]; mass = 6.5;
+        parts = [ring([0, 0, -3.0], [-n[1], n[0], 0], [0, 0, 1]), { s: 'cyl', axis: 'z', r: 0.8, h: 1.5, at: [0, 0, -0.75], c: C.brown }, { s: 'cyl', axis: 'z', r: 0.5, h: 0.6, at: [0, 0, -1.75], c: C.brown }, { s: 'cyl', axis: 'z', r: 0.16, h: 0.4, at: [0, 0, -2.0], c: C.dbrown, solid: false }, ...spikes(0, 0, -0.8, 'z')];
+      }
+      const b = W.body({ name: i < N ? 'hose' : 'seed', tag, frame: f, group: i < N ? 'mech' : 'loose', mass, damping: i < N ? 3 : 1, pos: p.toArray(), q: q.clone(), parts });
+      const j = W.hinge(prev, b, p.toArray(), null, { x: ax.x, y: ax.y, z: 0 });
+      j.configureMotorModel(W.R.MotorModel.ForceBased); j.configureMotorPosition(0, HOSE_K, HOSE_K * 0.03);
+      if (i === N) out.push({ b, ring: [0, 0, -3.0], n: [Math.cos(h.roll), Math.sin(h.roll), 0] });
+      p = p.clone().add(new THREE.Vector3(0, 0, -L).applyQuaternion(q)); prev = b;
+    }
+  });
+  // light chains need extra solver passes to act like a real spring; when nothing moves, let it all sleep
+  const moving = W.bodies.filter((b) => b.tag === tag && !b.rb.isFixed());
+  moving.forEach((b) => b.rb.setAdditionalSolverIterations(20));
+  let seen = [];
+  const rest = () => {
+    if (moving.every((b) => b.rb.isSleeping())) return;
+    const now = moving.map((b) => W.point(b, [0, 0, 0])), calm = seen.length && now.every((p, i) => p.distanceTo(seen[i]) < 0.002); seen = now;
+    if (calm) moving.forEach((b) => b.rb.sleep());
+  };
+  const s0 = W.point(stalk, A), s1 = W.point(stalk, tip);
+  const on = (o) => {                       // still on the stalk: ring around it, or any part touching it
+    const c = W.point(o.b, o.ring), n = W.point(o.b, o.ring.map((v, i) => v + o.n[i])).sub(c), d = s1.clone().sub(s0), k = d.dot(n);
+    if (Math.abs(k) > 1e-3) { const t = c.clone().sub(s0).dot(n) / k; if (t > 0 && t < 1 && s0.clone().addScaledVector(d, t).distanceTo(c) < 0.78) return true; }
+    let hit = false;
+    for (let i = 0; i < o.b.rb.numColliders() && !hit; i++) { const cl = o.b.rb.collider(i); W.w.contactPairsWith(cl, (x) => { const w = W.owner.get(x.handle); if (w && w.name === 'stalk') W.w.contactPair(cl, x, (m) => { if (m.numContacts() && m.contactDist(0) < 0.03) hit = true; }); }); }
+    return hit;
+  };
+  return { id: 'M02', parts: { seeds: out.map((o) => o.b), stalk }, on, list: out, settle: rest, score: () => { rest(); return out.map((o, i) => ({ t: ['Hanging seed', 'Left hose seed', 'Right hose seed'][i] + ' off the stalk', p: 10, ok: !on(o) })); } };
+}
+const HOSE_K = 1.1e5;    // stiffness of one hose joint, dyn·cm per radian (estimate)
+
 export const WORKING = {
   M01: { name: 'Drone Survey', build: drone, at: [1000, 100], noEquip: true },
+  M02: { name: 'Exploding Seeds', build: seeds, at: [640, 540] },
   M03: { name: 'Flip the Rock', build: rock, at: [80, 660] }, M04: { name: 'Lucky Leaves', build: leaves, at: [130, 1010], noEquip: true },
   M05: { name: 'Reaching Roots', build: roots, at: [402, 1080], noEquip: true }, M11: { name: 'Window to the Past', build: windowPast, at: [1416, 590] }
 };
 // Not simulated yet: a plain block the size of the model's footprint, so paths stay realistic.
 export const PLANNED = [
-  ['M02', 'Exploding Seeds', 640, 540, 56, 48, 180, 45],
   ['M06/07', 'Leafcutter Frenzy + Humongous Fungus', 1535, 1076, 120, 90, 110, 45], ['M08/09', 'Tangled + Research Platform', 579, 1076, 104, 90, 240, 0],
   ['M10', 'Snail habitat', 755, 1051, 40, 32, 90, 30], ['M10', 'Spider habitat', 1053, 723, 48, 26, 100, 45], ['M12', 'Forest Elder', 1956, 759, 64, 64, 190, 0], ['M12', 'Post', 1953, 542, 16, 56, 50, 0],
   ['Dock', 'Farm dock', 1008, 628, 88, 136, 60, 0], ['Dock', 'City dock', 1290, 92, 88, 136, 60, 0], ['Dock', 'Mine dock', 1904, 1035, 88, 136, 60, -45]
