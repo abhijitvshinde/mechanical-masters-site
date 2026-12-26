@@ -2,7 +2,7 @@
 // tyres at the back, and two attachment motors side by side over the axle with gears facing up.
 // Robot frame: -z is forward, x is right, origin on the mat under the middle of the wheel axle.
 import * as THREE from 'three';
-import { LU, DEG, G } from './core.js?v=2';
+import { LU, DEG, G } from './core.js?v=3';
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export const DEFAULTS = {
@@ -112,11 +112,14 @@ export class Robot {
    Accepts the simple words (drive 300 / turn 90 / arm 60 / wait 1) and the same moves written
    the Pybricks way: robot.straight(300), robot.turn(90), arm.run_target(200, 60), wait(1000). */
 export function parseProgram(text) {
-  const out = [], errors = [];
+  const out = [], errors = [], setup = {};
   text.split('\n').forEach((raw, i) => {
     const s = raw.replace(/#.*$/, '').trim(); if (!s) return;
     const N = '(-?\\d+(?:\\.\\d+)?)', t = (re) => s.match(new RegExp('^' + re + '$', 'i')); let m;
     const push = (k, v) => out.push({ k, v: Number(v), line: i + 1 });
+    // setup lines from the real program: read the wheel numbers, skip the rest
+    if ((m = s.match(/DriveBase\(\s*\w+\s*,\s*\w+\s*,\s*(?:wheel_diameter\s*=\s*)?([\d.]+)\s*,\s*(?:axle_track\s*=\s*)?([\d.]+)/))) { setup.wheel = Number(m[1]); setup.axle = Number(m[2]); return; }
+    if (/^(from|import)\s/.test(s) || /^\w+\s*=\s*(PrimeHub|Motor|ColorSensor|UltrasonicSensor|ForceSensor)\(/.test(s) || /^\w+\.use_gyro\(/.test(s)) return;
     if ((m = t(`drive\\s+${N}`)) || (m = t(`\\w+\\.straight\\(\\s*${N}.*\\)`))) push('drive', m[1]);
     else if ((m = t(`turn\\s+${N}`)) || (m = t(`\\w+\\.turn\\(\\s*${N}.*\\)`))) push('turn', m[1]);
     else if ((m = t(`arm\\s+${N}`)) || (m = t(`\\w+\\.run_target\\(\\s*${N}\\s*,\\s*${N}.*\\)`))) push('arm', m[2] === undefined ? m[1] : m[2]);
@@ -126,7 +129,7 @@ export function parseProgram(text) {
     else if ((m = t(`wait\\(\\s*${N}\\s*\\)`))) push('wait', m[1] / 1000);
     else errors.push(`Line ${i + 1}: I don't know "${s}"`);
   });
-  return { steps: out, errors };
+  return { steps: out, errors, setup };
 }
 export class Runner {
   constructor(robot, steps) { this.r = robot; this.steps = steps; this.i = -1; this.speed = robot.o.speed / 10; this.next(); }

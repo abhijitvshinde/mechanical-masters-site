@@ -3,7 +3,7 @@
 // corner). Simplified looks, real pivots and lever lengths. Not LEGO part files.
 // Each model stands in its own frame: -z is the model's front, x is left/right, y is up.
 import * as THREE from 'three';
-import { LU, DEG } from './core.js?v=2';
+import { LU, DEG } from './core.js?v=3';
 const C = { lime: '#a4c51a', dgrey: '#5b6066', grey: '#a3a8ad', red: '#c91a12', black: '#1d1f21', brown: '#6b3a22', dbrown: '#4a2a1a', green: '#1f8f45', dgreen: '#17663a', bright: '#4fae3a', tan: '#d9c08a', nougat: '#b07a4a', white: '#f1f2ee', yellow: '#f0c31b', pink: '#ef6f8e', trans: '#7be6a0' };
 export const MAT_W = 2019, MAT_H = 1143;
 const frameAt = (x, y, yaw) => ({ pos: new THREE.Vector3(x / 10, 0, -y / 10), yaw });

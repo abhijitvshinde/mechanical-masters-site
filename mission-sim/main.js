@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { World, DEG } from './core.js?v=2';
-import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=2';
-import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=2';
+import { World, DEG } from './core.js?v=3';
+import { WORKING, buildPlanned, MAT_W, MAT_H } from './models.js?v=3';
+import { Robot, DEFAULTS, Runner, parseProgram } from './robot.js?v=3';
 
 const $ = (id) => document.getElementById(id), KEY = 'mm-sim-v2', DT = 1 / 240;
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage off */ }
@@ -129,8 +129,10 @@ const say = (t) => { $('simSay').textContent = t; };
 function stopRun() { runner = null; robot.drive(0, 0); $('runBtn').textContent = '▶ Run'; }
 $('runBtn').onclick = () => {
   if (runner) { stopRun(); say('Stopped.'); return; }
-  program = $('program').value; save(); const { steps, errors } = parseProgram(program);
-  if (errors.length) { say(errors[0]); return; } if (!steps.length) { say('Write a move first, like: drive 300'); return; }
+  program = $('program').value; save(); const { steps, errors, setup } = parseProgram(program);
+  if (errors.length) { say(errors[0]); return; }
+  if (setup.wheel && (setup.wheel !== opt.wheel || setup.axle !== opt.axle)) { opt.wheel = setup.wheel; opt.axle = setup.axle; showOpt(); save(); build(); }
+  if (!steps.length) { say(setup.wheel ? `Wheels set: ${opt.wheel} mm, ${opt.axle} mm apart. Now add a move, like: robot.straight(300)` : 'Write a move first, like: drive 300'); return; }
   runner = new Runner(robot, steps); $('runBtn').textContent = '■ Stop'; say('Running…');
 };
 $('resetBtn').onclick = () => { katydid = (katydid + 1) % 3; build(); say('Field reset. The katydid moved to another nest spot.'); };
