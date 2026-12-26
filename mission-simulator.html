@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.3/rapier.mjs"
+} }
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Simulator | Mechanical Masters #67741</title>
+<meta name="description" content="Try BIOGLOW missions in 3D: moving mission models, a robot with real motor limits, and an attachment you can change.">
+<link rel="canonical" href="https://www.mechanicalmasters67741.com/mission-simulator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mechanical Masters #67741">
+<meta property="og:title" content="Mission Simulator | Mechanical Masters #67741">
+<meta property="og:description" content="Try BIOGLOW missions in 3D: moving mission models, a robot with real motor limits, and an attachment you can change.">
+<meta property="og:url" content="https://www.mechanicalmasters67741.com/mission-simulator.html">
+<meta property="og:image" content="https://www.mechanicalmasters67741.com/assets/photos/team.jpg">
+<meta property="og:image:width" content="1400">
+<meta property="og:image:height" content="1050">
+<meta property="og:image:alt" content="Mechanical Masters FIRST LEGO League team">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#071a2c">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mech Masters">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10">
+<style>
+.sim-wrap{max-width:var(--max);margin:0 auto;padding:22px 16px 48px}
+.sim-wrap h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:0 0 6px}
+.sim-wrap>.lead{margin:0 0 16px;color:var(--muted);max-width:60em}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.sim-stage{position:relative;height:min(74vh,760px);min-height:420px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#dfe8ef}
+.sim-stage canvas{width:100%;height:100%;display:block;touch-action:none}
+.sim-stage #simLoading{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#17324a;font-weight:600}
+.sim-stage #simLoading[hidden]{display:none}
+.views{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.views button,.pad button{pointer-events:auto;border:0;border-radius:9px;background:rgba(7,26,44,.86);color:#fff;font:600 .86rem Outfit,sans-serif;padding:8px 12px;cursor:pointer}
+.views button:hover{background:#123a55}
+.pad{position:absolute;bottom:40px;display:grid;gap:6px;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad button{width:50px;height:46px;padding:0;font-size:1.05rem;touch-action:none}
+.pad button:active{background:var(--lime);color:#071a2c}
+.pad-l{left:12px;grid-template-columns:repeat(3,50px)} .pad-r{right:12px} .pad-r button{width:88px;font-size:.88rem}
+#readout{position:absolute;left:0;right:0;bottom:0;margin:0;background:rgba(7,26,44,.86);color:#e9f1f7;font:500 .8rem 'JetBrains Mono',monospace;padding:6px 12px;white-space:pre-wrap}
+.panel{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.panel h2{font-size:1.1rem;text-transform:none;margin:0 0 10px;color:var(--white)}
+.panel h2 b{float:right;color:var(--lime)}
+.ms{display:grid;gap:3px;padding:7px 0;border-top:1px solid var(--line);font-size:.9rem;line-height:1.35}
+.ms span{display:grid;grid-template-columns:20px 1fr auto;color:var(--muted)} .ms i,.ms em{font-style:normal} .ms .yes{color:var(--lime);font-weight:600} .ms .warn{display:block;color:var(--amber)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sbtn{border:1px solid var(--line);background:var(--card);color:var(--white);border-radius:9px;padding:9px 14px;font:600 .92rem Outfit,sans-serif;cursor:pointer}
+.sbtn.go{background:var(--lime);color:#071a2c;border-color:var(--lime)}
+.panel textarea{width:100%;height:150px;background:#071a2c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px;font:500 .86rem/1.5 'JetBrains Mono',monospace;resize:vertical;margin-bottom:8px}
+#simSay{min-height:1.4em;margin:8px 0 0;font-size:.88rem;color:var(--amber)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{display:grid;gap:3px;font-size:.84rem;color:var(--muted)} .fields .wide{grid-column:1/-1}
+.fields input:not([type=range]),.fields select{width:100%;background:#071a2c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font:500 .9rem Outfit,sans-serif}
+.fields input[type=range]{width:100%;accent-color:var(--lime)} .fields output{color:var(--white);font-weight:600}
+.panel summary{cursor:pointer;font-weight:600;color:var(--white)} .panel details>.fields{margin-top:10px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:22px 0 0}
+.steps .panel{margin:0} .steps p,.steps ul{margin:0;font-size:.93rem;color:var(--muted)} .steps ul{padding-left:18px}
+@media(max-width:940px){.sim-grid{grid-template-columns:minmax(0,1fr)}.sim-stage{height:66vh}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="Mechanical Masters home">
+    <span class="brand-mark">MM</span>
+    <span class="brand-text">Mechanical Masters <small>#67741</small></span>
+  </a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+  <nav id="nav-links" class="nav-links">
+    <a href="./">Home</a>
+    <a href="fundraising.html">Fundraising</a>
+    <a href="team-hub.html" aria-current="page">Team</a>
+    <a class="nav-cta" href="fundraising.html#give">Donate</a>
+  </nav>
+</header>
+
+<main>
+<div class="sim-wrap">
+  <h1>Mission <span class="lime">Simulator</span></h1>
+  <p class="lead">Drive the robot, change the attachment, and try the mission. When it works here, build it for real and test it on the field.</p>
+  <div class="sim-grid">
+    <div>
+      <div class="sim-stage" id="simStage">
+        <canvas id="simCanvas" aria-label="3D practice field"></canvas>
+        <div id="simLoading">Loading the field…</div>
+        <div class="views"><button data-view="field">Field</button><button data-view="top">Top</button><button data-view="robot">Follow robot</button><button data-view="M03">M03</button><button data-view="M04">M04</button><button data-view="M05">M05</button><button data-view="M11">M11</button></div>
+        <div class="pad pad-l"><span></span><button data-hold="f" aria-label="Drive forward">▲</button><span></span><button data-hold="l" aria-label="Turn left">◀</button><button data-hold="b" aria-label="Drive back">▼</button><button data-hold="r" aria-label="Turn right">▶</button></div>
+        <div class="pad pad-r"><button data-hold="u">Arm +</button><button data-hold="n">Arm −</button></div>
+        <p id="readout"></p>
+      </div>
+      <p class="small">Keys: arrows drive, E and Q move the arm. Drag a moving part of a mission model to push it by hand. Drag anywhere else to look around.</p>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Score <b id="total">0</b></h2>
+        <div id="scoreList"></div>
+        <div class="row" style="margin-top:10px"><button class="sbtn" id="resetBtn">↺ Reset field</button><label class="small"><input type="checkbox" id="slow"> Slow motion</label></div>
+      </div>
+      <div class="panel">
+        <h2>Attachment</h2>
+        <div class="fields">
+          <label class=wide>Shape<select data-opt="shape"><option value="beam">Straight beam</option><option value="hookdown">Hook pointing down</option><option value="hookup">Hook pointing up</option><option value="fork">Fork (two beams)</option><option value="bar">T-bar</option><option value="plough">Flat pusher</option></select></label>
+          <label class=wide>How it moves<select data-opt="motion"><option value="updown">Up and down</option><option value="sweep">Left and right</option><option value="fixed">Does not move</option></select></label>
+          <label>Length <output></output><input type="range" data-opt="len" data-unit=" holes" min="3" max="25" step="1"></label><label>Width <output></output><input type="range" data-opt="width" data-unit=" holes" min="1" max="19" step="2"></label>
+          <label>Pivot height <output></output><input type="range" data-opt="height" data-unit=" mm" min="20" max="220" step="5"></label><label>Left / right <output></output><input type="range" data-opt="offset" data-unit=" mm" min="-90" max="90" step="5"></label>
+          <label>Start angle <output></output><input type="range" data-opt="armStart" data-unit="°" min="-60" max="150" step="5"></label><label>Speed <output></output><input type="range" data-opt="armSpeed" data-unit="°/s" min="30" max="600" step="30"></label>
+          <label>Motor<select data-opt="motor"><option value="medium">Medium</option><option value="large">Large</option></select></label><label>Gears<select data-opt="gear" data-num><option value="1">Direct</option><option value="3">3× stronger, slower</option></select></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Program</h2>
+        <textarea id="program" spellcheck="false" aria-label="Robot program"></textarea>
+        <div class="row"><button class="sbtn go" id="runBtn">▶ Run</button><select id="example" class="sbtn" aria-label="Load an example"><option value="">Load an example…</option><option value="M03">M03 Flip the Rock</option><option value="M04">M04 Lucky Leaves</option><option value="M05">M05 Reaching Roots</option><option value="M11">M11 Window to the Past</option></select></div>
+        <p id="simSay" role="status"></p>
+        <p class="small" style="margin:4px 0 0">drive 300 (mm) · turn 90 (right) · arm 60 (degrees) · wait 1 (seconds) · speed 200. Pybricks lines like robot.straight(300) work too.</p>
+      </div>
+      <div class="panel"><details><summary>Robot size and start place</summary>
+        <div class="fields"><label>Width (mm)<input type="number" data-opt="w" min="100" max="300"></label><label>Length (mm)<input type="number" data-opt="l" min="100" max="320"></label><label>Weight (g)<input type="number" data-opt="mass" min="300" max="2000"></label><label>Speed (mm/s)<input type="number" data-opt="speed" min="50" max="500"></label><label>Wheel (mm)<input type="number" data-opt="wheel" min="40" max="90"></label><label>Wheel to wheel (mm)<input type="number" data-opt="axle" min="70" max="220"></label>
+        <label>Start x (mm)<input type="number" id="st-x"></label><label>Start y (mm)<input type="number" id="st-y"></label><label>Heading (°)<input type="number" id="st-heading"></label></div>
+        <div class="row" style="margin-top:10px"><button class="sbtn" id="startHere">Start from here</button><button class="sbtn" id="defaultsBtn">Default robot</button></div>
+      </details></div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="panel"><h2>Working now</h2><p>M03 Flip the Rock, M04 Lucky Leaves, M05 Reaching Roots, M11 Window to the Past. The clear blocks are missions we have not built yet.</p></div>
+    <div class="panel"><h2>What is real</h2><p>Positions, main sizes and hinge points come from the official drawings. Gravity, grip, contact and motor strength are simulated. Weights and friction are our estimates, so always check on the real field.</p></div>
+    <div class="panel"><h2>Next steps</h2><ul><li>Add the other missions</li><li>Weigh the real models and tune the friction</li><li>Build attachments from single LEGO parts</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:16px">Simplified models made by our team, not official LEGO or FIRST files. Get the real <a href="https://www.firstinspires.org/resources/library/fll/season-materials" target="_blank" rel="noopener">BIOGLOW building instructions</a>.</p>
+</div>
+</main>
+
+<footer class="footer">
+  <p><b>Mechanical Masters</b> • FIRST LEGO League Challenge • Team #67741 • Greensboro, NC</p>
+  <p><a href="mission-simulator.html">Mission Simulator</a></p>
+  <p class="small">FIRST® and FIRST® LEGO® League are trademarks of FIRST. LEGO® is a trademark of the LEGO Group. This site is not endorsed by either.</p>
+</footer>
+<script src="script.js?v=6"></script>
+<script type="module" src="mission-sim/main.js?v=1"></script>
+</body>
+</html>
