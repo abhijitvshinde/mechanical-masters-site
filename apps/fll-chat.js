@@ -21,7 +21,7 @@
     search: { q: "", results: null }, revs: {}, seen: {}, menSeen: 0, editing: null,
     pendingImg: { main: null, thread: null }, pendingFile: { main: null, thread: null }, msg: "", muted: [], adminOpen: false
   };
-  const imgCache = {};
+  const imgCache = {}, imgSize = {};
   let pollTimer = null, syncing = false;
 
   /* ---------- helpers ---------- */
@@ -272,13 +272,51 @@
   async function loadChannel(resetScroll) {
     const list = document.getElementById("chatList");
     const nearBottom = !list || list.scrollHeight - list.scrollTop - list.clientHeight < 120;
-    const r = await api("chat_channel", { query: { ch: state.cur } });
-    state.msgs = r.messages;
+    const ch = state.cur;
+    // Reading older messages: ask for everything from the oldest one on screen, so an update
+    // refreshes them too instead of dropping back to the newest page.
+    const query = { ch };
+    if (state.msgsCh === ch && state.msgs.length && (state.olderLoaded || !nearBottom)) query.from = state.msgs[0].id;
+    const r = await api("chat_channel", { query });
+    if (ch !== state.cur) return;   // switched channel meanwhile
+    const first = r.messages.length ? r.messages[0].id : 0;
+    // an older page may have arrived while this was loading: keep it
+    const extra = query.from && state.msgsCh === ch ? state.msgs.filter((m) => m.id < first && m.id < query.from) : [];
+    if (!extra.length) state.hasMore = !!r.more;
+    state.msgs = extra.concat(r.messages);
+    state.msgsCh = ch;
     state.pinned = r.pinned;
     state.canPin = r.canPin;
     const c = chanById(state.cur);
     if (c && state.view === "channel" && !document.hidden) markSeen(c);
     renderMain(resetScroll || nearBottom);
+  }
+
+  // The page of messages before the oldest one on screen (scrolling up, or the button).
+  async function loadOlder() {
+    if (state.loadingOlder || !state.hasMore || !state.msgs.length) return;
+    const ch = state.cur, visit = state.visit;
+    const label = (t) => { const b = document.getElementById("chatOlder"); if (b) b.textContent = t; };
+    state.loadingOlder = true;
+    label("Loading earlier messages\u2026");
+    try {
+      const r = await api("chat_channel", { query: { ch, before: state.msgs[0].id } });
+      if (ch !== state.cur || visit !== state.visit) return;
+      const first = state.msgs[0].id;
+      state.msgs = r.messages.filter((m) => m.id < first).concat(state.msgs);
+      state.hasMore = !!r.more;
+      state.olderLoaded = true;
+      if (state.view === "channel") {
+        state.keepPlace = true;
+        renderMain(false);
+        state.keepPlace = false;
+      }
+    } catch (err) {
+      flash(err.message);
+      label("Load earlier messages");
+    } finally {
+      state.loadingOlder = false;
+    }
   }
 
   async function loadThread(id, scroll = true) {
@@ -462,12 +500,21 @@
     // Keep the reader's place across redraws: stay pinned to the newest message if they
     // were at the bottom, otherwise keep the same scroll position.
     const old = document.getElementById("chatList");
-    const wasBottom = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 120;
+    const wasBottom = !state.keepPlace && (!old || old.scrollHeight - old.scrollTop - old.clientHeight < 120);
     const oldTop = old ? old.scrollTop : 0;
+    // the first message on screen, to put it back at the same height (messages may be added above it)
+    let anchor = null;
+    if (old && !wasBottom) {
+      const top = old.getBoundingClientRect().top;
+      const el = [...old.querySelectorAll(".chat-msg")].find((e) => e.getBoundingClientRect().bottom > top);
+      if (el) anchor = { id: el.dataset.id, off: el.getBoundingClientRect().top - top };
+    }
     const list = h("div", { class: "chat-list", id: "chatList" });
     let lastDay = "", prev = null;
     if (!state.msgs.length) list.append(h("div", { class: "chat-empty" }, icon("fa-comments"),
       h("p", {}, "This is the start of ", isDM(c) ? "your conversation with " + chLabel(c) : chRef(c), ". Say hi!")));
+    else if (state.hasMore) list.append(h("button", { class: "chat-older", id: "chatOlder", type: "button", onclick: loadOlder }, "Load earlier messages"));
+    else list.append(h("p", { class: "chat-older end" }, "No earlier messages"));
     for (const m of state.msgs) {
       const day = dayLabel(m.ts);
       if (day !== lastDay) { list.append(h("div", { class: "chat-day" }, h("span", {}, day))); lastDay = day; prev = null; }
@@ -484,7 +531,11 @@
     if (state.showPins) kids.push(pinsPanel());
     kids.push(list, composerFor("main", c));
     main.replaceChildren(...kids);
-    list.scrollTop = scrollBottom || wasBottom ? list.scrollHeight : oldTop;
+    const same = anchor && list.querySelector('.chat-msg[data-id="' + anchor.id + '"]');
+    if (scrollBottom || wasBottom) list.scrollTop = list.scrollHeight;
+    else if (same) list.scrollTop += same.getBoundingClientRect().top - list.getBoundingClientRect().top - anchor.off;
+    else list.scrollTop = oldTop;
+    list.addEventListener("scroll", () => { if (list.scrollTop < 150) loadOlder(); }, { passive: true });
   }
 
   function pinsPanel() {
@@ -603,10 +654,18 @@
 
   function photoEl(m) {
     const img = h("img", { class: "chat-photo", alt: "Photo from " + m.name, loading: "lazy" });
+    // Reserve space until it loads (its real size if seen before), so the list doesn't jump.
+    const size = imgSize[m.id] || [200, 150];
+    img.style.width = size[0] + "px"; img.style.height = size[1] + "px";
     const show = (src) => {
       // A photo grows the list when it loads; if the reader was at the newest message, keep them there.
       img.addEventListener("load", () => {
         const list = img.closest(".chat-list");
+        const before = img.offsetHeight;
+        img.style.width = img.style.height = "";
+        if (img.offsetHeight) imgSize[m.id] = [img.offsetWidth, img.offsetHeight];
+        // a photo above the part being read pushes everything down: scroll by the same amount
+        if (list && img.getBoundingClientRect().top < list.getBoundingClientRect().top) { list.scrollTop += img.offsetHeight - before; return; }
         if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 150 + img.offsetHeight) list.scrollTop = list.scrollHeight;
       }, { once: true });
       img.src = src;
@@ -972,6 +1031,8 @@
   async function openChannel(id) {
     state.view = "channel";
     state.cur = id;
+    state.visit = (state.visit || 0) + 1;   // start again from the newest page
+    state.msgsCh = null; state.olderLoaded = false;
     state.showPins = false;
     state.editing = null; state.editDraft = undefined;
     document.getElementById("chatSide").classList.remove("open");
