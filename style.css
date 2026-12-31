@@ -290,9 +290,6 @@ button.btn.btn-ghost{border:2px solid var(--line);background:none}
 .feats{margin:24px 0 0}
 .sub{margin-top:48px}
 .arr{color:var(--lime);font-style:normal}
-.runs{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
-.runs li{display:flex;gap:12px;align-items:baseline}
-.runs b{flex:none;background:var(--lime);color:#0b2238;border-radius:999px;padding:2px 12px;font-size:.9rem}
 .codes{margin-top:16px}
 .photo figcaption a{color:inherit}
 .bar.qual::before{background:linear-gradient(var(--amber),#a86a10)}
