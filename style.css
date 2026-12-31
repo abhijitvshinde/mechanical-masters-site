@@ -88,7 +88,7 @@ h3{font-size:1.3rem;font-weight:600;color:var(--white)}
 
 .chart{display:flex;align-items:flex-end;gap:14px;height:280px;padding:16px;background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:24px}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
-.bar::before{content:"";order:2;width:100%;max-width:80px;height:calc(var(--v) / 340 * 78%);background:linear-gradient(var(--line),#2b6f96);border-radius:8px 8px 0 0}
+.bar::before{content:"";order:2;width:100%;max-width:80px;height:calc(var(--v) / 450 * 78%);background:linear-gradient(var(--line),#2b6f96);border-radius:8px 8px 0 0}
 .bar.top::before{background:linear-gradient(var(--lime),#6fa51a)}
 .bar b{order:1;font-size:1.1rem;margin-bottom:4px}
 .bar.top b{color:var(--lime)}
@@ -283,3 +283,19 @@ button.btn.btn-ghost{border:2px solid var(--line);background:none}
 .app-tile b{display:block;font-size:1.1rem}
 .app-tile span{color:var(--muted);font-size:.92rem;line-height:1.35}
 .app-tile[hidden]{display:none}
+
+/* ---------- robot + innovation updates (home page) ---------- */
+.timeline.three{grid-template-columns:repeat(3,1fr)}
+.timeline.five{grid-template-columns:repeat(5,1fr);margin-top:24px}
+.feats{margin:24px 0 0}
+.sub{margin-top:48px}
+.arr{color:var(--lime);font-style:normal}
+.runs{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.runs li{display:flex;gap:12px;align-items:baseline}
+.runs b{flex:none;background:var(--lime);color:#0b2238;border-radius:999px;padding:2px 12px;font-size:.9rem}
+.codes{margin-top:16px}
+.photo figcaption a{color:inherit}
+.bar.qual::before{background:linear-gradient(var(--amber),#a86a10)}
+.bar.qual b{color:var(--amber)}
+@media (max-width:900px){.timeline.five{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.timeline.three{grid-template-columns:1fr}}

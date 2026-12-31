@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -74,7 +74,7 @@
   <div class="stat"><b>9</b><span>Students</span></div>
   <div class="stat"><b>2</b><span>Coaches</span></div>
   <div class="stat"><b>4</b><span>Mentors</span></div>
-  <div class="stat"><b>340</b><span>Best robot score</span></div>
+  <div class="stat"><b>450</b><span>Best robot score</span></div>
 </section>
 
 <!-- WHO WE ARE -->
@@ -104,12 +104,42 @@
 <section class="section alt" id="robot">
   <p class="kicker">02 / Robot design</p>
   <h2>Design. Test. Rebuild. Repeat.</h2>
-  <p class="lead">After the NC FLL kickoff at NC A&amp;T, weeks of building and testing taught us what our robot needed.</p>
+  <p class="lead">We learned that a robot needs a stable base that is big enough to balance the forces of its attachments.</p>
 
-  <div class="steps">
-    <div class="step"><span>The problem</span><p>Wrong wheel sizes and balance slowed us down.</p></div>
-    <div class="step"><span>The response</span><p>We worked with our coaches, rebuilt and retested.</p></div>
-    <div class="step"><span>The result</span><p>Our more stable robot was easier to control.</p></div>
+  <ol class="timeline three">
+    <li><img src="assets/photos/robot-1-test.jpg" alt="Our small test robot with blue wheels" loading="lazy"><b>01 Test robot</b><span>Way too small. Its forces were not balanced, so it was not accurate.</span></li>
+    <li><img src="assets/photos/robot-2-qualifier.jpg" alt="Our qualifier robot seen from above" loading="lazy"><b>02 Qualifier robot</b><span>Stable and balanced, but its blue wheels and tiny caster wheels picked up dust, so the ride got bumpy.</span></li>
+    <li><img src="assets/photos/robot-3-now.jpg" alt="Our square robot with tread wheels on the BIOGLOW mat" loading="lazy"><b>03 Our robot now</b><span>A square, stable base with tread wheels. We built 2 robots: one for the left side and one for the right.</span></li>
+  </ol>
+
+  <ul class="tags feats">
+    <li>Easy to swap</li><li>Easy repairs</li><li>Extra storage</li><li>4 motors: 2 to drive, 2 for tools</li><li>Flexible mounting</li><li>Square design</li>
+  </ul>
+
+  <h3 class="sub">Our attachments</h3>
+  <p>How we make each one: solve it by hand <i class="arr">→</i> look at past teams <i class="arr">→</i> choose the pieces <i class="arr">→</i> test it by itself <i class="arr">→</i> attach and code.</p>
+  <ul class="timeline five">
+    <li><img src="assets/photos/att-main.jpg" alt="Main attachment with gears" loading="lazy"><b>Main</b><span>Motorized. Our other attachments connect to it.</span></li>
+    <li><img src="assets/photos/att-m5.jpg" alt="Mission 5 attachment" loading="lazy"><b>Mission 5</b><span>Motorized</span></li>
+    <li><img src="assets/photos/att-m1.jpg" alt="Mission 1 attachment" loading="lazy"><b>Mission 1</b><span>Non-motorized</span></li>
+    <li><img src="assets/photos/att-m13.jpg" alt="Mission 13 attachment" loading="lazy"><b>Mission 13</b><span>Non-motorized</span></li>
+    <li><img src="assets/photos/att-jig.jpg" alt="Alignment jig" loading="lazy"><b>Jig</b><span>Used to align the robot. We have two of these.</span></li>
+  </ul>
+
+  <div class="split code-split">
+    <div>
+      <h3>Our 6 runs</h3>
+      <ol class="runs">
+        <li><b>Run 1</b><span>Mission 1, 15 (nesting canopy and compost hatch), 2, and 3</span></li>
+        <li><b>Run 2</b><span>Mission 5, then check the Lucky Leaves</span></li>
+        <li><b>Run 3</b><span>Pick up the Lucky Leaves, then 8 and 15 (garden skylight)</span></li>
+        <li><b>Run 4</b><span>Red home to blue home: 10, 11, 12 (raise cane, pick seed), and 6</span></li>
+        <li><b>Run 5</b><span>Mission 12 (linking), 13, and 7 (extend the mycelium)</span></li>
+        <li><b>Run 6</b><span>Mission 14: Seeds of Renewal</span></li>
+      </ol>
+      <p><b>How we picked:</b> easy, near home, many points.</p>
+    </div>
+    <figure class="photo"><img src="assets/photos/run1-plan.jpg" alt="Run 1 drawn on the BIOGLOW mat in our Strategy Planner" loading="lazy" width="1200" height="674"><figcaption>Run 1 in our <a href="robot-tools.html">Strategy Planner</a></figcaption></figure>
   </div>
 
   <div class="split code-split">
@@ -136,9 +166,15 @@ robot.settings(
     robot.straight(<span class="n">-642</span>)</pre>
   </div>
 
-  <div class="gallery3">
-    <figure class="photo"><img src="assets/photos/route.jpg" alt="Team's mission route plan drawn over the competition field map" loading="lazy" width="880" height="560"><figcaption>Our own mission route plan</figcaption></figure>
-    <figure class="photo"><img src="assets/photos/attachments.jpg" alt="Robot attachments and the alignment jig the team built" loading="lazy" width="850" height="465"><figcaption>Attachments and alignment jigs</figcaption></figure>
+  <h3 class="sub">Our coding innovations</h3>
+  <p>Our qualifier feedback was to include everyone in coding, so kids who knew coding taught the others Pybricks and Python.</p>
+  <div class="cards3 codes">
+    <div class="mini"><b>Never get stuck</b><p>A blocked arm can freeze the run. Our for loop checks it and stops a stuck motor.</p></div>
+    <div class="mini"><b>Smooth arcs</b><p>Stop, turn, go is slow. The arc function drives and turns at the same time.</p></div>
+    <div class="mini"><b>Gyro turns</b><p>Wheels can slip. The gyro in the hub feels the real turn and keeps us straight.</p></div>
+    <div class="mini"><b>Wanted or actual?</b><p>After a turn, we compare the angle we wanted with the real one.</p></div>
+    <div class="mini"><b>Mission blocks</b><p>Each mission is its own function. We can fix one and not break the others.</p></div>
+    <div class="mini"><b>Smart Lucky Leaves</b><p>First we check the leaves. On the next run, we use the code that fits them.</p></div>
   </div>
 </section>
 
@@ -152,7 +188,7 @@ robot.settings(
     <div>
       <h3>Our research path</h3>
       <p class="path">Oil spills <i>→</i> rethink <i>→</i> beaver dams <i>→</i> BeaverBalance</p>
-      <p>Our project started with oil spills, but we changed our focus to beaver dams. Beaver dams create important wetland habitats, but they can also flood roads and farms. We learned from an NC Zoo expert and kept improving our design until we had a working model, tested with real water.</p>
+      <p>Our project started with oil spills, but we changed our focus to beaver dams. Beaver dams create important wetland habitats, but they can also flood roads and farms. We learned from an NC Zoo expert and kept improving our design until we had a working model, tested with real water. After our qualifier we saw real beaver dams at the NC Zoo, then built a bigger model.</p>
     </div>
     <figure class="photo">
       <img src="assets/photos/zoo-expert.jpg" alt="An NC Zoo expert presenting to the team" loading="lazy" width="656" height="483">
@@ -160,27 +196,44 @@ robot.settings(
     </figure>
   </div>
 
-  <ol class="timeline">
+  <ol class="timeline five">
     <li><img src="assets/photos/smartdam.jpg" alt="SmartDam electronic gate concept" loading="lazy"><b>01 SmartDam</b><span>Electronic gate idea</span></li>
     <li><img src="assets/photos/siphon-first.jpg" alt="First siphon design model" loading="lazy"><b>02 First siphon</b><span>Early design</span></li>
     <li><img src="assets/photos/redesign-3d.jpg" alt="3D redesign of the habitat model" loading="lazy"><b>03 3D redesign</b><span>Clearer habitat model</span></li>
-    <li><img src="assets/photos/model-water.jpg" alt="Final beaver dam model with siphon, tested using water" loading="lazy"><b>04 Final model</b><span>Tested using water</span></li>
+    <li><img src="assets/photos/model-water.jpg" alt="Qualifier beaver dam model with siphon, tested using water" loading="lazy"><b>04 Qualifier model</b><span>Tested using water</span></li>
+    <li><img src="assets/photos/model-real.jpg" alt="Our bigger 3D printed and painted model of a beaver pond, dam and town" loading="lazy"><b>05 Our model now</b><span>Bigger, 3D printed and painted</span></li>
   </ol>
+
+  <div class="split code-split">
+    <div>
+      <h3>How BeaverBalance works</h3>
+      <p>It is a siphon over the top of the dam. It works like a greedy cup: a cup that empties itself when you fill it too high. No electricity. No digging!</p>
+      <ul class="checks">
+        <li><b>Two-Tier Dual Flow:</b> a daily pipe handles normal flow. In big storms, a storm siphon doubles drainage speed. At a safe level, an air vent breaks the suction, so the pond never over-drains.</li>
+        <li><b>Double-Stage Filtration:</b> the intake sits on 6–12 inch stands above the silt. A cage keeps beavers 18–24 inches away, and a fine mesh blocks pine needles.</li>
+        <li><b>Cost:</b> our estimate is $2,000–5,000. Simpler systems cost $800–1,200, but one flood could cost much more.</li>
+        <li><b>Next:</b> test a real pine-cone switch. In dry weather the cone opens and stops the siphon, to save water.</li>
+      </ul>
+    </div>
+    <figure class="photo"><img src="assets/photos/model-real-siphon.jpg" alt="Close-up of the siphon going over the model dam" loading="lazy" width="702" height="740"><figcaption>The siphon over the dam</figcaption></figure>
+  </div>
 </section>
 
 <!-- JOURNEY -->
 <section class="section alt" id="journey">
   <p class="kicker">04 / Our season</p>
-  <h2>From 140 to 340 points</h2>
-  <p class="lead">Our best-run scores improved as we planned routes, refined attachments and learned from failed runs.</p>
+  <h2>From 140 to 450 points</h2>
+  <p class="lead">Our best-run scores improved as we planned routes, refined attachments and learned from failed runs. We now score 245 more than at our qualifier. That is more than double!</p>
 
-  <div class="chart" role="img" aria-label="Best robot score by date: Oct 11, 140; Oct 18, 200; Oct 25, 200; Nov 1, 230; Nov 11, 240; Nov 13, 340">
+  <div class="chart" role="img" aria-label="Best robot score by date: Oct 11, 140; Oct 18, 200; Oct 25, 200; Nov 1, 230; Nov 11, 240; Nov 13, 340; qualifier, 205; now, 450">
     <div class="bar" style="--v:140"><b>140</b><span>Oct 11</span></div>
     <div class="bar" style="--v:200"><b>200</b><span>Oct 18</span></div>
     <div class="bar" style="--v:200"><b>200</b><span>Oct 25</span></div>
     <div class="bar" style="--v:230"><b>230</b><span>Nov 1</span></div>
     <div class="bar" style="--v:240"><b>240</b><span>Nov 11</span></div>
-    <div class="bar top" style="--v:340"><b>340</b><span>Nov 13</span></div>
+    <div class="bar" style="--v:340"><b>340</b><span>Nov 13</span></div>
+    <div class="bar qual" style="--v:205"><b>205</b><span>Qualifier</span></div>
+    <div class="bar top" style="--v:450"><b>450</b><span>Now</span></div>
   </div>
 
   <div class="split">
